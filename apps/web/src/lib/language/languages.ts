@@ -1,29 +1,32 @@
-import { useQuery } from "@tanstack/react-query";
-import { request } from "../apiClient";
-
-/** How far a language has come: a hidden one is shown only where the deployment asks (dev, e2e). */
+/** How far a language has come: a hidden one is shown only where the deployment asks (dev, tests, e2e). */
 export type LanguageStatus = "HIDDEN" | "BETA" | "OFFERED";
 
-/** A language a person may pick here (`GET /languages`): its code, its own name and its status. */
-export interface ShownLanguage {
+/** A language Uncava's text exists in: the server's `Language`, mirrored (`languages.test.ts` holds the two together). */
+export interface LanguageSpec {
   code: string;
-  name: string;
+  ownName: string;
+  /** The region whose dates, numbers and plural rules the language's text follows. */
+  formatLocale: string;
   status: LanguageStatus;
 }
 
-interface LanguagesResponse {
-  languages: ShownLanguage[];
-}
+export const LANGUAGES: readonly LanguageSpec[] = [
+  { code: "en", ownName: "English", formatLocale: "en-GB", status: "OFFERED" },
+  { code: "de", ownName: "Deutsch", formatLocale: "de-DE", status: "HIDDEN" },
+  { code: "fr", ownName: "Français", formatLocale: "fr-FR", status: "HIDDEN" },
+  { code: "es", ownName: "Español", formatLocale: "es-ES", status: "HIDDEN" },
+  { code: "it", ownName: "Italiano", formatLocale: "it-IT", status: "HIDDEN" },
+  { code: "nl", ownName: "Nederlands", formatLocale: "nl-NL", status: "HIDDEN" },
+  { code: "pl", ownName: "Polski", formatLocale: "pl-PL", status: "HIDDEN" },
+  { code: "pt", ownName: "Português", formatLocale: "pt-PT", status: "HIDDEN" },
+];
 
-const LANGUAGES_KEY = ["languages"] as const;
-const ENGLISH_ONLY: ShownLanguage[] = [{ code: "en", name: "English", status: "OFFERED" }];
+export const ENGLISH: LanguageSpec = LANGUAGES[0];
 
-/** The languages shown in this deployment, English first; English alone until the list arrives. */
-export function useShownLanguages(): ShownLanguage[] {
-  const languages = useQuery({
-    queryKey: LANGUAGES_KEY,
-    queryFn: () => request<LanguagesResponse>("/languages"),
-    staleTime: Infinity,
-  });
-  return languages.data?.languages ?? ENGLISH_ONLY;
+/** English, accented and a third longer, so missed text and clipped layouts show at a glance. Never stored. */
+export const PSEUDO: LanguageSpec = { code: "pseudo", ownName: "Pseudo", formatLocale: "en-GB", status: "HIDDEN" };
+
+export function languageOf(code: string | null | undefined): LanguageSpec | undefined {
+  if (code === PSEUDO.code) return PSEUDO;
+  return LANGUAGES.find((language) => language.code === code);
 }

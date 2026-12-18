@@ -1,5 +1,7 @@
 import type { ApiError, AuthResponse, User } from "../features/auth/api/types";
 import { readCookie } from "./cookies";
+import { currentLanguage } from "./language/languageStore";
+import { PSEUDO } from "./language/languages";
 import { createSseParser, type SseEvent } from "./sse";
 
 /**
@@ -294,7 +296,8 @@ async function sendWithAuth(path: string, options: RequestOptions): Promise<Resp
   const dispatch = (token: string | null, csrf: string | null): Promise<Response> => {
     const isBytes = body instanceof Blob;
     const isRaw = body instanceof FormData || body instanceof URLSearchParams || isBytes;
-    const headers: Record<string, string> = {};
+    // The language the screen shows, so a message the server writes for it comes in the same one.
+    const headers: Record<string, string> = { "Accept-Language": requestLanguage() };
     if (body !== undefined && !isRaw) {
       headers["Content-Type"] = "application/json";
     }
@@ -451,4 +454,10 @@ async function problemFrom(response: Response): Promise<ApiError> {
     status: response.status,
     correlationId: response.headers.get("X-Correlation-Id") ?? "none",
   };
+}
+
+/** The pseudo language is English to the server. */
+function requestLanguage(): string {
+  const language = currentLanguage();
+  return language === PSEUDO ? "en" : language.code;
 }

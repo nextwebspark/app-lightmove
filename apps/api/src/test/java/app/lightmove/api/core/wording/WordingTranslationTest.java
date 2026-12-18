@@ -88,6 +88,17 @@ class WordingTranslationTest {
     }
 
     @Test
+    @DisplayName("a text that ships with literal braces keeps them in its translation")
+    void literalBraces() {
+        String tagsBroken = "errors.REPORT_TEMPLATE_TAGS_BROKEN";
+        Wording wording = wordingWith(Map.of(tagsBroken, new WordingTranslation(
+                "Die Tags der Vorlage passen nicht zusammen. Prüfen Sie, ob jedes {{#…}} sein {{/…}} hat.",
+                fromOf(tagsBroken))));
+
+        assertThat(wording.text(tagsBroken, Language.DE)).startsWith("Die Tags der Vorlage");
+    }
+
+    @Test
     @DisplayName("a translation of older English still serves while its arguments match")
     void outdated() {
         Wording wording = wordingWith(Map.of(SUBJECT,

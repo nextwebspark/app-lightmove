@@ -18,6 +18,7 @@ import {
   switchWorkspaceSession,
 } from "../../lib/apiClient";
 import { automaticAware, setDateTimePreferences } from "../../lib/datetime";
+import { applyLanguage, setWorkspaceMode } from "../../lib/language/languageStore";
 import { reportDeviceTimeZone } from "./deviceTimeZone";
 import { forgetOpenAssistant } from "../assistant/assistantStorage";
 import { forgetScorecardDrafts } from "../candidates/lib/scorecardDrafts";
@@ -104,6 +105,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [endedOnPurpose, setEndedOnPurpose] = useState(false);
   const queryClient = useQueryClient();
+
+  // The signed-in person's language, once their /me says it; one that differs loads with the next navigation.
+  useLayoutEffect(() => {
+    setWorkspaceMode(user?.workspace?.mode);
+    if (user?.language) void applyLanguage(user.language.effective);
+  }, [user]);
 
   // Before paint: every date reads in the signed-in person's zone and formats, and `DateTimeBoundary` redraws on a move.
   useLayoutEffect(

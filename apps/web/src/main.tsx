@@ -14,6 +14,8 @@ import { TermsUpdateSheet } from "./features/auth/components/TermsUpdateSheet";
 import { BillingRefusalSheets } from "./features/billing/components/BillingRefusalSheets";
 import { applyStoredTheme } from "./features/theme/useTheme";
 import { DateTimeBoundary } from "./lib/datetime/DateTimeBoundary";
+import { LanguageBoundary } from "./lib/language/LanguageBoundary";
+import { restoreLanguage } from "./lib/language/languageStore";
 import { redrawFaviconOnColorSchemeChange } from "./lib/favicon";
 import { markOverviewsStale } from "./lib/overviewQueries";
 import { WordingRefresh } from "./lib/wording/WordingRefresh";
@@ -39,33 +41,38 @@ const queryClient: QueryClient = new QueryClient({
   },
 });
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <WordingRefresh />
-      <BrowserRouter>
-        {/* Inside the router, because AuthProvider's children navigate. */}
-        <AuthProvider>
-          <ToastProvider>
-            {/* Above the routes, because the three layouts are siblings and anything below them is
-                reset by crossing from a project screen to a workspace one. */}
-            <AssistantProvider>
-              <DateTimeBoundary>
-                <PendingContactsBoundary>
-                  <AppRoutes />
-                </PendingContactsBoundary>
-              </DateTimeBoundary>
-            </AssistantProvider>
-            <BillingRefusalSheets />
-            <PlatformStepUp />
-            {/* Over every signed-in screen, the signup steps and the extension's pairing included, until changed
-                terms are accepted: beside the routes rather than in each guard, so no route is added without it. */}
-            <TermsUpdateSheet />
-            {/* DpaUpdateSheet is hidden for now: admins are not asked to re-accept the DPA after sign-in. Mount it
-                here, after the terms sheet, to bring the prompt back. */}
-          </ToastProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
-  </StrictMode>,
+// The first paint waits for this browser's language, so a German reader never sees the English flash by.
+void restoreLanguage().finally(() =>
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <WordingRefresh />
+        <BrowserRouter>
+          {/* Inside the router, because AuthProvider's children navigate. */}
+          <AuthProvider>
+            <ToastProvider>
+              <LanguageBoundary>
+                {/* Above the routes, because the three layouts are siblings and anything below them is
+                    reset by crossing from a project screen to a workspace one. */}
+                <AssistantProvider>
+                  <DateTimeBoundary>
+                    <PendingContactsBoundary>
+                      <AppRoutes />
+                    </PendingContactsBoundary>
+                  </DateTimeBoundary>
+                </AssistantProvider>
+                <BillingRefusalSheets />
+                <PlatformStepUp />
+                {/* Over every signed-in screen, the signup steps and the extension's pairing included, until changed
+                    terms are accepted: beside the routes rather than in each guard, so no route is added without it. */}
+                <TermsUpdateSheet />
+                {/* DpaUpdateSheet is hidden for now: admins are not asked to re-accept the DPA after sign-in. Mount it
+                    here, after the terms sheet, to bring the prompt back. */}
+              </LanguageBoundary>
+            </ToastProvider>
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </StrictMode>,
+  ),
 );

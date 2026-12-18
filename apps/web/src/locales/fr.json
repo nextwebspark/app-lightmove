@@ -1,0 +1,1174 @@
+{
+  "errors.ACCOUNT_HANDOVER_REQUIRED": {
+    "text": "Transmettez d’abord les espaces de travail et les postes que vous gérez seul.",
+    "from": "8928335bf5ba"
+  },
+  "errors.ACCOUNT_SIGN_IN_AGAIN": {
+    "text": "Reconnectez-vous pour confirmer votre identité, puis supprimez votre compte dans les 10 minutes.",
+    "from": "c2a91e2b50b5"
+  },
+  "errors.ACCOUNT_SUSPENDED": {
+    "text": "Ce compte a été suspendu.",
+    "from": "5a8d85b917ad"
+  },
+  "errors.AI_ASSESSMENT_DISABLED": {
+    "text": "Cet espace de travail a désactivé les évaluations rédigées par l’IA. Un admin peut les activer dans Paramètres.",
+    "from": "5998aecfc050"
+  },
+  "errors.AI_UNAVAILABLE": {
+    "text": "L’IA n’a pas pu répondre pour l’instant. Réessayez dans un instant.",
+    "from": "af9da5e4a25c"
+  },
+  "errors.ALREADY_IN_WORKSPACE": {
+    "text": "Vous appartenez déjà à un espace de travail. Créez-en un autre dans Paramètres → Espaces de travail.",
+    "from": "3f8f7c482425"
+  },
+  "errors.API_KEY_LIMIT_REACHED": {
+    "text": "Vous avez le nombre maximal de clés API. Révoquez-en une qui ne sert plus.",
+    "from": "9bae481abe1c"
+  },
+  "errors.API_KEY_NOT_FOUND": {
+    "text": "Cette clé n’existe plus. Rechargez pour voir la liste à jour.",
+    "from": "78840bc771dc"
+  },
+  "errors.API_KEY_READS_NOTHING": {
+    "text": "Choisissez ce que la clé peut lire, en plus de l’accès MCP.",
+    "from": "01129de07350"
+  },
+  "errors.ARCHIVE_NAME_MISMATCH": {
+    "text": "Pour confirmer, tapez le nom exact tel qu’affiché.",
+    "from": "8c36c4983555"
+  },
+  "errors.ASSESSMENT_DRAFT_ALREADY_DECIDED": {
+    "text": "Quelqu’un a déjà statué sur l’un de ces brouillons IA. Examinez ceux qui restent en attente.",
+    "from": "04f683b9cf97"
+  },
+  "errors.ASSESSMENT_UNCONFIRMED_SCORES": {
+    "text": "Gardez, modifiez ou effacez chaque brouillon IA avant de soumettre cette évaluation.",
+    "from": "d14082440ecf"
+  },
+  "errors.ASSISTANT_BUSY": {
+    "text": "L’assistant est occupé à répondre à d’autres questions. Réessayez dans un instant.",
+    "from": "6d627755d818"
+  },
+  "errors.ASSISTANT_CHANGES_ALREADY_CONFIRMED": {
+    "text": "Ces modifications ont déjà été confirmées, ici ou dans un autre onglet.",
+    "from": "4fc38995fe76"
+  },
+  "errors.ASSISTANT_PROPOSAL_ALREADY_ACCEPTED": {
+    "text": "Ces entreprises ont déjà été classées.",
+    "from": "66fabdd12f31"
+  },
+  "errors.ASSISTANT_STILL_ANSWERING": {
+    "text": "C’est plus long que d’habitude. La réponse s’affichera ici dès qu’elle sera prête : inutile de reposer la question.",
+    "from": "7915149c3d23"
+  },
+  "errors.ASSISTANT_UNAVAILABLE": {
+    "text": "L’assistant n’a pas pu répondre pour l’instant. Réessayez dans un instant.",
+    "from": "f07b31064970"
+  },
+  "errors.BILLING_PACK_UNKNOWN": {
+    "text": "Ce pack de crédits n’est plus en vente. Choisissez-en un autre.",
+    "from": "b8508174bda6"
+  },
+  "errors.BILLING_PLAN_UNKNOWN": {
+    "text": "Cette offre ne s’achète pas en ligne. Pour la choisir, passez par Contacter Uncava dans Paramètres → Facturation.",
+    "from": "00e449f1aa89"
+  },
+  "errors.BILLING_UNAVAILABLE": {
+    "text": "Le paiement en ligne est indisponible pour l’instant. Passez par Contacter Uncava dans Paramètres → Facturation.",
+    "from": "c65b69e34546"
+  },
+  "errors.CANDIDATE_ALREADY_MAPPED": {
+    "text": "Une personne de ce nom figure déjà ici.",
+    "from": "322e04669ea1"
+  },
+  "errors.CANDIDATE_ASSESSMENT_NO_CRITERIA": {
+    "text": "Le brief n’a pas encore de compétences à évaluer. Ajoutez-les à l’étape Critères d’évaluation du poste.",
+    "from": "cf5150f4f1ee"
+  },
+  "errors.CANDIDATE_ASSESSMENT_NOTHING_NEW": {
+    "text": "Rien n’a été ajouté depuis le dernier brouillon IA de cette évaluation. Ajoutez d’abord une note, un appel ou un document.",
+    "from": "6aeccde3f5a7"
+  },
+  "errors.CANDIDATE_ASSESSMENT_NOTHING_OPEN": {
+    "text": "Chaque score et chaque section vient déjà de votre équipe. Il ne reste rien à rédiger pour l’IA.",
+    "from": "e457e5ddd4c8"
+  },
+  "errors.CANDIDATE_ASSESSMENT_STALE": {
+    "text": "Quelqu’un a enregistré cette évaluation après que vous l’avez ouverte. Rechargez pour faire primer vos modifications.",
+    "from": "3bf9865de9e6"
+  },
+  "errors.CANDIDATE_KEYS_NAME_ANOTHER": {
+    "text": "Le profil LinkedIn ou l’e-mail saisi appartient à une autre personne parmi vos candidats.",
+    "from": "b082126834b1"
+  },
+  "errors.CANDIDATE_POSSIBLE_DUPLICATE": {
+    "text": "Votre équipe a déjà une personne de ce nom chez cet employeur.",
+    "from": "bbd80ab9f5d8"
+  },
+  "errors.CANDIDATE_PRIVACY_NOT_SET_UP": {
+    "text": "Un admin doit renseigner les informations de confidentialité de votre cabinet dans Paramètres → Données et conservation avant tout envoi d’avis.",
+    "from": "b54f729c5b69"
+  },
+  "errors.CANDIDATE_TAG_EXISTS": {
+    "text": "Votre équipe a déjà ce tag.",
+    "from": "5c90eb247e7b"
+  },
+  "errors.CANDIDATE_TAG_RETIRED": {
+    "text": "Ce tag est retiré. Restaurez-le dans Paramètres pour le réutiliser.",
+    "from": "ff48430bb968"
+  },
+  "errors.CHART_OPTION_INVALID": {
+    "text": "Cette option n’est pas disponible pour ce graphique.",
+    "from": "b9c1c2e730dc"
+  },
+  "errors.CHART_QUERY_NOT_FOUND": {
+    "text": "Ce graphique n’est plus disponible. Retirez-le ou choisissez-en un autre dans la bibliothèque.",
+    "from": "ba280f286a70"
+  },
+  "errors.CHART_TYPE_NOT_ALLOWED": {
+    "text": "Ce type de graphique ne convient pas à ces données. Choisissez une autre présentation.",
+    "from": "b5c2859ac08c"
+  },
+  "errors.CHART_UNAVAILABLE": {
+    "text": "Ce graphique n’a pas pu être calculé pour l’instant. Réessayez dans un instant.",
+    "from": "f2874d3eeeb3"
+  },
+  "errors.CLIENT_ALREADY_EXISTS": {
+    "text": "Ce nom est déjà pris.",
+    "from": "7158249eb239"
+  },
+  "errors.CLIENT_ARCHIVED": {
+    "text": "Cette fiche est archivée. Restaurez-la avant d’y ouvrir un poste.",
+    "from": "728058934009"
+  },
+  "errors.CLIENT_COMPANY_ARCHIVED": {
+    "text": "Une fiche archivée correspond déjà à cette entreprise. Restaurez-la plutôt.",
+    "from": "6a4b624340d5"
+  },
+  "errors.CLIENT_HAS_LIVE_POSITIONS": {
+    "text": "Certains de ses postes sont encore ouverts. Leurs responsables doivent d’abord les archiver.",
+    "from": "62676c8d5c2f"
+  },
+  "errors.CLIENT_NAME_ARCHIVED": {
+    "text": "Une fiche archivée porte déjà ce nom. Restaurez-la plutôt.",
+    "from": "81c72d668af0"
+  },
+  "errors.COMPANY_NOTE_NOT_YOURS": {
+    "text": "Seule la personne qui a écrit cette note, ou un admin, peut la modifier.",
+    "from": "bab9cb01aceb"
+  },
+  "errors.CONFIDENTIAL_REPORT_ALREADY_CREATED": {
+    "text": "Ce rapport a été créé et se trouve dans Documents.",
+    "from": "73aaadd2ed9a"
+  },
+  "errors.CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED": {
+    "text": "Un PDF joint est protégé par mot de passe et ne peut pas être ajouté au PDF du rapport. Décochez-le ou importez une copie sans mot de passe.",
+    "from": "80c3cc98a178"
+  },
+  "errors.CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG": {
+    "text": "Un document joint dépasse 60 pages, plus que le PDF du rapport ne peut contenir. Décochez-le ou importez une copie plus courte.",
+    "from": "ec5eac77bac2"
+  },
+  "errors.CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE": {
+    "text": "Un document joint est illisible et ne peut pas être ajouté au PDF du rapport. Décochez-le ou importez-le de nouveau.",
+    "from": "dcec478ba1f8"
+  },
+  "errors.CONFIDENTIAL_REPORT_IN_PROGRESS": {
+    "text": "Un brouillon de ce rapport est encore en préparation. Il sera prêt dans un instant.",
+    "from": "d48b04ef072c"
+  },
+  "errors.CONFIDENTIAL_REPORT_NOT_READY": {
+    "text": "Le brouillon de ce rapport est introuvable : il a expiré, ou un nouveau est en préparation.",
+    "from": "9bf7d7709c99"
+  },
+  "errors.CONFIDENTIAL_REPORT_NOT_SETTLED": {
+    "text": "Choisissez une valeur partout où les sources divergent et donnez un nom au candidat avant de créer le rapport.",
+    "from": "e24db41dbd82"
+  },
+  "errors.CONFIDENTIAL_REPORT_PDF_TOO_LARGE": {
+    "text": "Avec ces pièces jointes, le PDF du rapport serait trop volumineux. Décochez-en quelques-unes et réessayez.",
+    "from": "35de16bb054b"
+  },
+  "errors.CONFIDENTIAL_REPORT_STALE": {
+    "text": "Ce brouillon a changé depuis son ouverture. Rechargez-le pour voir la dernière version.",
+    "from": "37704b9c7839"
+  },
+  "errors.CONFIDENTIAL_REPORT_TEMPLATE_BROKEN": {
+    "text": "Ce modèle ne produit plus de rapport : son fichier doit être remplacé. Utilisez un autre modèle en attendant.",
+    "from": "e60f81dc03b8"
+  },
+  "errors.CONFIDENTIAL_REPORT_TEMPLATE_CHANGED": {
+    "text": "Le modèle a changé depuis la rédaction de ce brouillon. Ses parties sont à jour : vérifiez-les et recréez le rapport.",
+    "from": "c875bfe899d0"
+  },
+  "errors.CONFIDENTIAL_REPORT_TEMPLATE_GONE": {
+    "text": "Le modèle de ce brouillon a été supprimé. Commencez un nouveau brouillon avec un autre modèle.",
+    "from": "6015bf0c4fd4"
+  },
+  "errors.CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE": {
+    "text": "Ce modèle n’est pas encore publié. Choisissez-en un autre, ou Standard.",
+    "from": "204932964b1d"
+  },
+  "errors.CONSENT_ALREADY_GIVEN": {
+    "text": "Cette personne a déjà accepté ce que vous demandez.",
+    "from": "6fff5a09460a"
+  },
+  "errors.CONSENT_EVIDENCE_IN_USE": {
+    "text": "Ce fichier prouve un consentement : il reste tant que le consentement dure.",
+    "from": "bcf25e567e08"
+  },
+  "errors.CONSENT_PROOF_LOCKED": {
+    "text": "Cette note prouve une réponse de consentement et reste telle quelle. Enregistrez une nouvelle réponse pour la corriger.",
+    "from": "6335332404f4"
+  },
+  "errors.CONSENT_RECENTLY_REQUESTED": {
+    "text": "Cette personne a reçu une demande de consentement, ou a refusé, ces 14 derniers jours.",
+    "from": "63b59e32af4e"
+  },
+  "errors.CONSENT_REQUESTS_OFF": {
+    "text": "Les demandes de consentement sont désactivées. Un admin les active dans Paramètres → Données et conservation.",
+    "from": "4df8ca2f07d0"
+  },
+  "errors.CONTACT_LIMIT_REACHED": {
+    "text": "Un profil contient au plus dix adresses e-mail et dix numéros de téléphone.",
+    "from": "eaeeb8cf6920"
+  },
+  "errors.CONTACT_LOOKUP_FAILED": {
+    "text": "La recherche de coordonnées n’a pas répondu (fournisseur peut-être surchargé). Réessayez dans une minute.",
+    "from": "6411e464f12b"
+  },
+  "errors.CONTACT_LOOKUP_NO_CREDITS": {
+    "text": "Votre espace de travail a épuisé les crédits de recherche de coordonnées de la période. Demandez à un admin d’en ajouter.",
+    "from": "f70b22437bdd"
+  },
+  "errors.CONTACT_LOOKUP_NO_PROFILE": {
+    "text": "Ajoutez d’abord l’URL du profil LinkedIn de cette personne.",
+    "from": "f7d94767d7db"
+  },
+  "errors.CONTACT_LOOKUP_TURNED_OFF": {
+    "text": "La recherche de coordonnées est désactivée pour cet espace de travail. Un admin peut l’activer dans Paramètres → Données et conservation.",
+    "from": "e8452e6e979b"
+  },
+  "errors.CONTACT_LOOKUP_UNAVAILABLE": {
+    "text": "La recherche de coordonnées n’est pas activée pour votre espace de travail. Contactez l’assistance Uncava.",
+    "from": "6aabd6ad2440"
+  },
+  "errors.CURRENT_PASSWORD_INVALID": {
+    "text": "Ce n’est pas votre mot de passe actuel.",
+    "from": "c39d07af3d24"
+  },
+  "errors.CURRENT_SESSION_NOT_REVOCABLE": {
+    "text": "Déconnectez-vous pour mettre fin à la session en cours.",
+    "from": "a95970b30366"
+  },
+  "errors.CUSTOM_COLUMN_NAME_TAKEN": {
+    "text": "Ce poste a déjà une colonne de ce nom. Associez plutôt les données à cette colonne.",
+    "from": "63f4a6f83bf6"
+  },
+  "errors.DASHBOARD_NOT_FOUND": {
+    "text": "Ce tableau de bord n’existe plus, ou n’est plus partagé avec vous.",
+    "from": "7df66741a47d"
+  },
+  "errors.DASHBOARD_READ_ONLY": {
+    "text": "Seule la personne qui a créé ce tableau de bord peut le modifier. Dupliquez-le pour créer le vôtre.",
+    "from": "8c28faa99f12"
+  },
+  "errors.DASHBOARD_STALE": {
+    "text": "Ce tableau de bord a été modifié depuis son ouverture. Rechargez pour voir les changements.",
+    "from": "311558181123"
+  },
+  "errors.DASHBOARD_TOO_MANY_WIDGETS": {
+    "text": "Un tableau de bord contient au plus 30 graphiques. Retirez-en un pour en ajouter.",
+    "from": "3b5a58f708d0"
+  },
+  "errors.DOCUMENT_PDF_FORMAT_UNSUPPORTED": {
+    "text": "Seuls les documents Word, ODT et RTF peuvent être téléchargés en PDF.",
+    "from": "9538b8e7850d"
+  },
+  "errors.DOCUMENT_PDF_NOT_CONVERTIBLE": {
+    "text": "Ce fichier n’a pas pu être converti en PDF. Il est peut-être protégé par mot de passe ou endommagé. Téléchargez plutôt l’original.",
+    "from": "261e59a32add"
+  },
+  "errors.DOCUMENT_PDF_UNAVAILABLE": {
+    "text": "Le PDF n’a pas pu être créé pour l’instant. Réessayez dans un instant ou téléchargez l’original.",
+    "from": "7eaf8b6636ef"
+  },
+  "errors.DPA_ACCEPTANCE_REQUIRED": {
+    "text": "Cochez la case pour accepter l’accord de traitement des données.",
+    "from": "f7faa7b22e53"
+  },
+  "errors.DPA_VERSION_OUTDATED": {
+    "text": "L’accord de traitement des données a changé. Rechargez la page pour lire la version en vigueur.",
+    "from": "f9429535d835"
+  },
+  "errors.EMAIL_IMAGE_TOO_LARGE": {
+    "text": "Cette image est trop lourde. Utilisez-en une de moins de 5 Mo.",
+    "from": "6b08aa869bb5"
+  },
+  "errors.EMAIL_IMAGE_UNREADABLE": {
+    "text": "Cette image est illisible. Utilisez un fichier JPEG ou PNG.",
+    "from": "54175bfb82c8"
+  },
+  "errors.EMAIL_NOT_VERIFIED": {
+    "text": "Vérifiez votre adresse e-mail pour continuer.",
+    "from": "3b5bdf6c21d3"
+  },
+  "errors.EMAIL_NOT_WORK_ADDRESS": {
+    "text": "Utilisez votre e-mail professionnel : le domaine identifie votre organisation.",
+    "from": "2737c1448b95"
+  },
+  "errors.EMAIL_SIGNATURE_LIMIT_REACHED": {
+    "text": "Vous pouvez garder jusqu’à 10 signatures. Supprimez-en une pour en créer une.",
+    "from": "7a9e3feb81ce"
+  },
+  "errors.EMAIL_SIGNATURE_NOT_FOUND": {
+    "text": "Cette signature n’existe plus. Choisissez-en une autre ou envoyez sans signature.",
+    "from": "35e30183b93c"
+  },
+  "errors.EMAIL_TEMPLATE_LIMIT_REACHED": {
+    "text": "Vous pouvez garder jusqu’à 100 modèles d’e-mail. Supprimez-en un pour en créer un.",
+    "from": "646e0e5814b2"
+  },
+  "errors.EMAIL_TEMPLATE_NOT_FOUND": {
+    "text": "Ce modèle n’existe plus, ou n’est plus partagé avec vous.",
+    "from": "641229894d4b"
+  },
+  "errors.EMAIL_TEMPLATE_NOT_YOURS": {
+    "text": "Seul son propriétaire ou un admin peut modifier ce modèle. Dupliquez-le pour créer le vôtre.",
+    "from": "eb1a89b60385"
+  },
+  "errors.EMAIL_TEMPLATE_STALE": {
+    "text": "Quelqu’un a modifié ce modèle après que vous l’avez ouvert. Rechargez pour voir sa version.",
+    "from": "6e7488f307dd"
+  },
+  "errors.EVAL_CALIBRATION_INCOMPLETE": {
+    "text": "Étiquetez chaque paire avant de vérifier le juge.",
+    "from": "21b0918d675f"
+  },
+  "errors.EVAL_CALIBRATION_NO_PAIRS": {
+    "text": "Terminez d’abord une exécution sur les cas dev de ce jeu.",
+    "from": "605d10938189"
+  },
+  "errors.EVAL_IMPORT_INVALID": {
+    "text": "Des lignes ne sont pas importables. Corrigez le fichier et choisissez-le à nouveau.",
+    "from": "6af074da4bb3"
+  },
+  "errors.EVAL_JUDGE_CHECK_IN_PROGRESS": {
+    "text": "Le juge est déjà en cours de vérification.",
+    "from": "4483128308a7"
+  },
+  "errors.EVAL_NO_CASES": {
+    "text": "Ce jeu de données n’a aucun cas dans cette partition.",
+    "from": "8d715239e8aa"
+  },
+  "errors.EVAL_RUN_IN_PROGRESS": {
+    "text": "Une autre exécution est en cours. Attendez sa fin ou annulez-la.",
+    "from": "52ace40f5e27"
+  },
+  "errors.EVAL_RUN_TOO_LARGE": {
+    "text": "Cette exécution ferait plus d’appels qu’il n’est permis.",
+    "from": "d19f7b243ca7"
+  },
+  "errors.EVAL_SUBJECT_UNAVAILABLE": {
+    "text": "Ce prompt n’accepte pas encore l’ajout de cas.",
+    "from": "49f32289804d"
+  },
+  "errors.EXECUTIVE_SOURCING_IN_PROGRESS": {
+    "text": "Une recherche de cadres dirigeants est déjà en cours pour ce poste.",
+    "from": "3586b5e14888"
+  },
+  "errors.EXECUTIVE_SOURCING_TOO_MANY_COMPANIES": {
+    "text": "Trop d’entreprises cochées. La recherche de cadres dirigeants traite un lot limité : décochez-en quelques-unes et réessayez.",
+    "from": "66d2e1ed0769"
+  },
+  "errors.EXECUTIVE_SOURCING_UNAVAILABLE": {
+    "text": "La recherche de cadres dirigeants n’est pas activée pour votre espace de travail. Contactez l’assistance Uncava.",
+    "from": "3fc6d341cfea"
+  },
+  "errors.EXIT_REASON_NOT_OFFERED": {
+    "text": "Ce motif n’est pas proposé pour ce statut. Choisissez-en un autre.",
+    "from": "99706b215b50"
+  },
+  "errors.EXIT_REASON_NOTE_REQUIRED": {
+    "text": "Ajoutez une note pour ce motif.",
+    "from": "cb3e175ca86b"
+  },
+  "errors.EXIT_REASON_REQUIRED": {
+    "text": "Indiquez le motif de sortie.",
+    "from": "914805b331ed"
+  },
+  "errors.EXIT_REASON_RETIRED": {
+    "text": "Ce motif est retiré. Restaurez-le dans Paramètres pour le réutiliser.",
+    "from": "152dbc79ec5c"
+  },
+  "errors.EXIT_REASON_TAKEN": {
+    "text": "Votre équipe a déjà ce motif.",
+    "from": "51597c5505ee"
+  },
+  "errors.FAIR_USE_REACHED": {
+    "text": "Votre équipe a atteint la limite d’usage raisonnable du mois pour cette fonction.",
+    "from": "1dcce9050ed9"
+  },
+  "errors.FORBIDDEN": {
+    "text": "Vous n’avez pas l’autorisation de faire cela.",
+    "from": "7db15c5ce04c"
+  },
+  "errors.IMPORT_ENRICHMENT_TOO_LARGE": {
+    "text": "Ce fichier contient trop de liens LinkedIn à enrichir en un seul import. Décochez l’enrichissement pour l’importer.",
+    "from": "9c6e3d691db7"
+  },
+  "errors.IMPORT_FILE_UNREADABLE": {
+    "text": "Ce fichier n’a pas pu être lu comme un tableau. Vérifiez qu’il a une ligne d’en-tête, puis réessayez.",
+    "from": "b8da50c9fab1"
+  },
+  "errors.INSUFFICIENT_CREDITS": {
+    "text": "Votre espace de travail n’a plus de crédits de coordonnées. Rien n’a été dépensé.",
+    "from": "b4a557222c09"
+  },
+  "errors.INTEGRATION_ENCRYPTION_UNAVAILABLE": {
+    "text": "Votre espace de travail ne peut pas encore stocker les clés de votre application. Utilisez l’application partagée ou contactez l’assistance Uncava.",
+    "from": "7972b943874e"
+  },
+  "errors.INTEGRATION_KEYS_REFUSED": {
+    "text": "Le fournisseur a refusé ces clés. Rien n’a été enregistré.",
+    "from": "d1abcfa0c487"
+  },
+  "errors.INTEGRATION_PROVIDER_UNREACHABLE": {
+    "text": "Le fournisseur n’a pas répondu au sujet de ces clés. Rien n’a été enregistré. Réessayez dans un instant.",
+    "from": "ea85efc3dcb1"
+  },
+  "errors.INTEGRATION_SHARED_APP_UNAVAILABLE": {
+    "text": "L’application partagée d’Uncava n’est pas encore proposée pour ce fournisseur. Utilisez la vôtre.",
+    "from": "3c31fc794e31"
+  },
+  "errors.INTERVIEW_PLAN_DRAFTING": {
+    "text": "Ces questions sont déjà en cours de préparation. Elles seront prêtes dans un instant.",
+    "from": "1a64ff250821"
+  },
+  "errors.INVALID_CREDENTIALS": {
+    "text": "E-mail ou mot de passe incorrect. Veuillez réessayer.",
+    "from": "457fe050a7d8"
+  },
+  "errors.INVITATION_EMAIL_NOT_SENT": {
+    "text": "L’invitation est enregistrée, mais son e-mail n’est pas parti. Renvoyez-le dans quelques minutes.",
+    "from": "606ed853da1c"
+  },
+  "errors.LAST_ADMIN": {
+    "text": "Un espace de travail doit garder au moins un admin.",
+    "from": "da6e7554eca8"
+  },
+  "errors.MAILBOX_CONNECT_CANCELLED": {
+    "text": "Votre boîte mail n’a pas été connectée.",
+    "from": "81dcd8074fad"
+  },
+  "errors.MAILBOX_CONNECT_EXPIRED": {
+    "text": "Cette tentative de connexion a expiré. Recommencez.",
+    "from": "5aba1387e322"
+  },
+  "errors.MAILBOX_CONNECT_FAILED": {
+    "text": "Votre boîte mail n’a pas pu être connectée. Réessayez.",
+    "from": "b3496708a6ec"
+  },
+  "errors.MAILBOX_NOT_CONNECTED": {
+    "text": "Connectez d’abord votre boîte mail.",
+    "from": "fded7c8d8e27"
+  },
+  "errors.MAILBOX_PROVIDER_UNSUPPORTED": {
+    "text": "Ce type de boîte mail ne peut pas être connecté.",
+    "from": "e5c5646b6efc"
+  },
+  "errors.MAILBOX_READ_NOT_GRANTED": {
+    "text": "Uncava doit voir les réponses pour arrêter une séquence. Reconnectez votre boîte mail et autorisez la lecture des réponses à ses e-mails.",
+    "from": "aa69e77a3053"
+  },
+  "errors.MAILBOX_RECONNECT_NEEDED": {
+    "text": "Votre boîte mail doit être reconnectée avant de pouvoir envoyer.",
+    "from": "f7c16747831a"
+  },
+  "errors.MAILBOX_SEND_FAILED": {
+    "text": "L’e-mail n’a pas pu être envoyé. Réessayez dans un instant.",
+    "from": "924609192b1a"
+  },
+  "errors.MAILBOX_UNAVAILABLE": {
+    "text": "Les e-mails de prospection ne sont pas activés pour votre espace de travail. Contactez l’assistance Uncava.",
+    "from": "9246dcd64cc4"
+  },
+  "errors.MEETING_BOOK_FAILED": {
+    "text": "L’invitation n’a pas pu être envoyée. Vérifiez votre agenda avant de réessayer.",
+    "from": "38048c440b5f"
+  },
+  "errors.MEETING_BOOK_UNCONFIRMED": {
+    "text": "L’invitation est partie, mais votre agenda ne l’a pas confirmée. Actualisez avant de réserver de nouveau.",
+    "from": "f025da32e348"
+  },
+  "errors.MEETING_CALENDAR_UNAVAILABLE": {
+    "text": "Votre agenda n’a pas pu être lu. Réessayez dans un instant, ou reconnectez votre boîte mail si le problème persiste.",
+    "from": "e8a05640e7b9"
+  },
+  "errors.MEETING_DO_NOT_CONTACT": {
+    "text": "Cette personne est marquée « ne pas contacter ».",
+    "from": "d516b1f42ffc"
+  },
+  "errors.MEETING_GONE": {
+    "text": "Cet appel n’est plus dans votre agenda.",
+    "from": "f3835857ff4f"
+  },
+  "errors.MEETING_NOT_EDITABLE": {
+    "text": "Cet appel ne peut être modifié que depuis l’agenda où il se trouve.",
+    "from": "a571b47c2cec"
+  },
+  "errors.MEETING_NOT_YOURS": {
+    "text": "Seule la personne dont l’agenda contient cet appel peut le modifier.",
+    "from": "3bcddfc4c8d7"
+  },
+  "errors.MEETING_SLOT_INVALID": {
+    "text": "Ce créneau n’est pas réservable. Choisissez-en un dans la grille.",
+    "from": "780d3a260d78"
+  },
+  "errors.MEETING_SLOT_TAKEN": {
+    "text": "Ce créneau n’est plus libre. Choisissez-en un autre.",
+    "from": "cca37cd69f1d"
+  },
+  "errors.MEETING_UPDATE_FAILED": {
+    "text": "L’appel n’a pas pu être modifié. Vérifiez votre agenda avant de réessayer.",
+    "from": "908a5fd84e1f"
+  },
+  "errors.MEMBER_LEADS_PROJECTS": {
+    "text": "Cette personne est l’unique responsable de postes actifs : transmettez-les d’abord.",
+    "from": "9e6327af0f6f"
+  },
+  "errors.MFA_ALREADY_ENABLED": {
+    "text": "L’authentification à deux facteurs est déjà activée.",
+    "from": "4ef7a6783c77"
+  },
+  "errors.MFA_CODE_INVALID": {
+    "text": "Ce code n’a pas fonctionné. Vérifiez votre application d’authentification et réessayez, ou reconnectez-vous. Trop de codes erronés suspendent la connexion un moment.",
+    "from": "a5c3d6bcf115"
+  },
+  "errors.MFA_NOT_ENABLED": {
+    "text": "L’authentification à deux facteurs est déjà désactivée.",
+    "from": "33dffa1596aa"
+  },
+  "errors.MFA_SETUP_NOT_STARTED": {
+    "text": "Cette configuration a pris fin. Recommencez pour avoir un nouveau code QR.",
+    "from": "ae44b081833a"
+  },
+  "errors.MFA_SIGN_IN_AGAIN": {
+    "text": "Déconnectez-vous, reconnectez-vous, puis activez l’authentification à deux facteurs dans les 10 minutes.",
+    "from": "4086cbea96f4"
+  },
+  "errors.MFA_UNAVAILABLE": {
+    "text": "L’authentification à deux facteurs n’est pas encore disponible.",
+    "from": "fba38842ee11"
+  },
+  "errors.MIGRATION_BUNDLE_TOO_LARGE": {
+    "text": "Ce fichier dépasse la taille admise pour une migration.",
+    "from": "53259eed3a16"
+  },
+  "errors.MIGRATION_CHECK_RUNNING": {
+    "text": "Le fichier est en cours de vérification. Importez-en un autre ensuite.",
+    "from": "e4063803b659"
+  },
+  "errors.MIGRATION_FIRM_NOT_ELIGIBLE": {
+    "text": "Cet espace de travail n’admet pas de migration.",
+    "from": "e3270168ae26"
+  },
+  "errors.MIGRATION_PART_INVALID": {
+    "text": "Une partie du fichier est arrivée incomplète. Choisissez le fichier de nouveau.",
+    "from": "0d58f84b2892"
+  },
+  "errors.MIGRATION_UPLOAD_INCOMPLETE": {
+    "text": "Une partie du fichier n’est pas arrivée. Choisissez le fichier de nouveau.",
+    "from": "f8e10e2e4900"
+  },
+  "errors.MIGRATION_UPLOAD_NOT_OPEN": {
+    "text": "Cet import n’est plus ouvert. Choisissez le fichier de nouveau.",
+    "from": "bff29946d048"
+  },
+  "errors.NOT_A_MEMBER": {
+    "text": "Cet espace de travail ne vous est plus accessible.",
+    "from": "6e979f2aac0e"
+  },
+  "errors.NOT_FOUND": {
+    "text": "Cet élément n’existe plus. Rechargez pour voir la dernière version.",
+    "from": "697e418bba74"
+  },
+  "errors.NOTETAKER_ALREADY_SCHEDULED": {
+    "text": "Un Notetaker est déjà prévu pour enregistrer cet appel.",
+    "from": "ad90af7314a4"
+  },
+  "errors.NOTETAKER_BUSY": {
+    "text": "Aucun Notetaker n’est libre pour l’instant. Réessayez dans trente secondes.",
+    "from": "cf80e093a5f9"
+  },
+  "errors.NOTETAKER_COPILOT_LOCKED": {
+    "text": "Le copilote en direct ne peut être modifié qu’avant l’arrivée du Notetaker dans l’appel.",
+    "from": "1a4620a7a85a"
+  },
+  "errors.NOTETAKER_COPILOT_NOT_YOURS": {
+    "text": "Seule la personne qui a activé le copilote, un responsable ou un admin peut l’arrêter.",
+    "from": "1797f742fcb4"
+  },
+  "errors.NOTETAKER_COPILOT_OFF": {
+    "text": "Cet appel n’a pas de copilote en direct.",
+    "from": "d718935ba60c"
+  },
+  "errors.NOTETAKER_COPILOT_SWITCH_NOT_YOURS": {
+    "text": "Seule la personne qui a envoyé le Notetaker peut modifier son copilote.",
+    "from": "71641c112143"
+  },
+  "errors.NOTETAKER_END_FAILED": {
+    "text": "Le Notetaker n’a pas pu être arrêté et enregistre toujours. Réessayez dans un instant.",
+    "from": "579dba3575e8"
+  },
+  "errors.NOTETAKER_LINK_IN_USE": {
+    "text": "Un appel précédent sur ce lien est encore en cours. Envoyez le Notetaker une fois qu’il sera terminé.",
+    "from": "1a6dbd26c9c3"
+  },
+  "errors.NOTETAKER_MEETING_OVER": {
+    "text": "Cet appel est déjà terminé.",
+    "from": "bb797232e8fa"
+  },
+  "errors.NOTETAKER_NO_JOIN_LINK": {
+    "text": "Cet appel n’a pas de lien vidéo que le Notetaker puisse rejoindre.",
+    "from": "37676fb657b5"
+  },
+  "errors.NOTETAKER_NOT_CHANGEABLE": {
+    "text": "Ce Notetaker ne peut plus être modifié. Rechargez pour voir où il en est.",
+    "from": "11aee032881a"
+  },
+  "errors.NOTETAKER_NOT_OFFERED": {
+    "text": "Le Notetaker n’est pas configuré pour votre espace de travail.",
+    "from": "0bd5f479896f"
+  },
+  "errors.NOTETAKER_NOT_READY": {
+    "text": "Les notes de cet appel ne sont pas encore classées.",
+    "from": "466c2f7891a2"
+  },
+  "errors.NOTETAKER_NOT_RECORDING": {
+    "text": "Le Notetaker n’enregistre pas cet appel. Retirez-le s’il attend encore d’être admis.",
+    "from": "22123b19d754"
+  },
+  "errors.NOTETAKER_NOT_YOUR_CALL": {
+    "text": "Seule une personne dont l’agenda contient cet appel peut y envoyer le Notetaker.",
+    "from": "e7e94238f5a6"
+  },
+  "errors.NOTETAKER_RECORDING_GONE": {
+    "text": "L’enregistrement de cet appel n’est plus conservé.",
+    "from": "42f7a8b66f9b"
+  },
+  "errors.NOTETAKER_RECORDING_NOT_YOURS": {
+    "text": "Seule la personne qui a envoyé le Notetaker peut télécharger son enregistrement.",
+    "from": "80183cdd7cdf"
+  },
+  "errors.NOTETAKER_RECORDING_UNAVAILABLE": {
+    "text": "L’enregistrement n’a pas pu être récupéré. Réessayez.",
+    "from": "4c88b204e31f"
+  },
+  "errors.NOTETAKER_SEND_FAILED": {
+    "text": "Le Notetaker n’a pas pu être envoyé. Réessayez dans un instant.",
+    "from": "ab12a833700d"
+  },
+  "errors.NOTETAKER_SUGGESTION_DECIDED": {
+    "text": "Quelqu’un a déjà statué sur cette modification.",
+    "from": "e7e8062b692e"
+  },
+  "errors.NOTETAKER_SUGGESTION_UNAVAILABLE": {
+    "text": "Cette modification n’est plus possible. La fiche a changé depuis l’appel.",
+    "from": "440367cd4448"
+  },
+  "errors.NOTETAKER_SUGGESTIONS_RUNNING": {
+    "text": "La transcription de cet appel est déjà en cours de lecture. Elle sera prête dans un instant.",
+    "from": "596e9fa39957"
+  },
+  "errors.NOTETAKER_TRANSCRIPT_GONE": {
+    "text": "La transcription de cet appel n’est plus conservée.",
+    "from": "21bd25a24713"
+  },
+  "errors.OAUTH_GRANT_NOT_FOUND": {
+    "text": "Cette application est déjà déconnectée. Rechargez pour voir la liste à jour.",
+    "from": "5c845ed1abb1"
+  },
+  "errors.OUTREACH_ADDRESS_NOT_ON_FILE": {
+    "text": "Cette adresse n’est pas enregistrée pour cette personne.",
+    "from": "0c0eaf2991a0"
+  },
+  "errors.OUTREACH_ALREADY_ENROLLED": {
+    "text": "Une des personnes choisies est déjà dans une séquence pour ce poste.",
+    "from": "b33fa977d078"
+  },
+  "errors.OUTREACH_ATTACHMENTS_TOO_LARGE": {
+    "text": "Ces fichiers sont trop lourds pour un seul envoi.",
+    "from": "f20045cc3728"
+  },
+  "errors.OUTREACH_BOOKING_LINK_FAILED": {
+    "text": "Votre page de réservation n’a pas pu être créée : rien n’a été envoyé. Réessayez dans un instant.",
+    "from": "f4af23e23c59"
+  },
+  "errors.OUTREACH_BOOKING_LINK_UNAVAILABLE": {
+    "text": "Les liens de réservation ne sont pas disponibles pour votre boîte mail. Retirez le lien des e-mails pour lancer cette séquence.",
+    "from": "ed22e6bc8018"
+  },
+  "errors.OUTREACH_DAILY_CAP_REACHED": {
+    "text": "Vous avez envoyé tous les e-mails du jour depuis cette boîte mail. Planifiez celui-ci pour demain.",
+    "from": "b012b7eba28b"
+  },
+  "errors.OUTREACH_DO_NOT_CONTACT": {
+    "text": "Cette personne est marquée « ne pas contacter ».",
+    "from": "d516b1f42ffc"
+  },
+  "errors.OUTREACH_MESSAGE_NOT_SCHEDULED": {
+    "text": "Cet e-mail n’est plus en attente d’envoi.",
+    "from": "7f3367f77ca9"
+  },
+  "errors.OUTREACH_MESSAGE_NOT_YOURS": {
+    "text": "Seule la personne qui a écrit cet e-mail peut l’annuler.",
+    "from": "01933197445f"
+  },
+  "errors.OUTREACH_NOT_RUNNING": {
+    "text": "Cette séquence est déjà terminée.",
+    "from": "6eaa5395a271"
+  },
+  "errors.OUTREACH_PERSON_SKIPPED": {
+    "text": "Une des personnes choisies ne peut plus être ajoutée. Revenez en arrière et vérifiez la liste.",
+    "from": "1de0ae7214a5"
+  },
+  "errors.OUTREACH_SEQUENCE_IN_USE": {
+    "text": "Des personnes suivent cette séquence : impossible de la supprimer.",
+    "from": "da0545a17eb5"
+  },
+  "errors.OUTREACH_SEQUENCE_STEPS_FIXED": {
+    "text": "Des personnes suivent cette séquence : aucune étape ne peut être ajoutée ni retirée. Rechargez pour voir ses étapes.",
+    "from": "645a47e62f9b"
+  },
+  "errors.OUTREACH_THREAD_UNAVAILABLE": {
+    "text": "Votre boîte mail n’a aucun fil d’e-mails auquel répondre. Envoyez plutôt un nouvel e-mail.",
+    "from": "a1e8d7c919dd"
+  },
+  "errors.OUTREACH_TOKENS_UNFILLED": {
+    "text": "Certaines variables n’ont pas de valeur pour ce cadre dirigeant. Renseignez-les, donnez-leur une valeur de repli ou retirez-les.",
+    "from": "b51eda2c9aca"
+  },
+  "errors.OUTREACH_TOO_MANY_ATTACHMENTS": {
+    "text": "Un e-mail ne peut pas contenir autant de fichiers.",
+    "from": "f6dc0877b946"
+  },
+  "errors.PASSWORD_NOT_SET": {
+    "text": "Ce compte se connecte via un fournisseur : créez un mot de passe avec le lien de réinitialisation.",
+    "from": "29c56c343f19"
+  },
+  "errors.PEOPLE_SEARCH_EMPTY_FILTER": {
+    "text": "Ajoutez au moins un filtre avant de rechercher.",
+    "from": "40d7e428f7ff"
+  },
+  "errors.PEOPLE_SEARCH_FAILED": {
+    "text": "La recherche de personnes n’a pas répondu (fournisseur peut-être surchargé). Réessayez dans une minute.",
+    "from": "a375e5a7e437"
+  },
+  "errors.PEOPLE_SEARCH_NO_CREDITS": {
+    "text": "Votre espace de travail a épuisé les crédits de recherche de personnes de la période. Demandez à un admin d’en ajouter.",
+    "from": "c9bc405615f3"
+  },
+  "errors.PEOPLE_SEARCH_PERSON_UNKNOWN": {
+    "text": "Cette personne ne figure plus dans les résultats. Relancez la recherche et ajoutez-la à partir de là.",
+    "from": "9d05e6126414"
+  },
+  "errors.PEOPLE_SEARCH_REJECTED": {
+    "text": "La recherche de personnes n’a pas pu appliquer ce filtre. Élargissez-le ou changez-le et réessayez.",
+    "from": "0e7e4753c71b"
+  },
+  "errors.PEOPLE_SEARCH_UNAVAILABLE": {
+    "text": "La recherche de personnes n’est pas activée pour votre espace de travail. Contactez l’assistance Uncava.",
+    "from": "4d3e30d7f0cb"
+  },
+  "errors.PERSON_BACKGROUND_STALE": {
+    "text": "Ce profil a changé après son ouverture. Rechargez pour voir les changements.",
+    "from": "b786093981bc"
+  },
+  "errors.PERSON_DO_NOT_CONTACT": {
+    "text": "Cette personne est marquée « ne pas contacter » : recherche de coordonnées désactivée.",
+    "from": "d9c077626d14"
+  },
+  "errors.PERSON_DOCUMENT_DUPLICATE": {
+    "text": "Ce fichier est déjà associé à ce candidat.",
+    "from": "cb55237a2bc9"
+  },
+  "errors.PERSON_DOCUMENT_LIMIT": {
+    "text": "Ce candidat a atteint la limite de documents.",
+    "from": "3c522f685046"
+  },
+  "errors.PERSON_DOCUMENT_NOT_YOURS": {
+    "text": "Seule la personne qui a importé ce fichier, ou un admin, peut le retirer.",
+    "from": "c6491ca5a994"
+  },
+  "errors.PERSON_ERASE_SEND_IN_FLIGHT": {
+    "text": "Un e-mail à cette personne est en cours d’envoi. Réessayez dans une minute.",
+    "from": "1dbe644666e6"
+  },
+  "errors.PERSON_NOTE_NOT_YOURS": {
+    "text": "Seule la personne qui a écrit cette note, ou un admin, peut la modifier.",
+    "from": "bab9cb01aceb"
+  },
+  "errors.PERSON_OBJECTION_HELD": {
+    "text": "Cette personne s’est opposée à tout contact. Un admin peut lever l’opposition depuis la liste d’exclusion, dans Paramètres.",
+    "from": "b6cafeef5c80"
+  },
+  "errors.PERSON_OWNER_NOT_STAFF": {
+    "text": "Le propriétaire doit faire partie de votre équipe.",
+    "from": "c5fc315ddc4d"
+  },
+  "errors.PERSON_PROCESSING_RESTRICTED": {
+    "text": "Le traitement est limité pour cette personne : cette action est impossible tant que la limitation n’est pas levée.",
+    "from": "c48f93edf0fe"
+  },
+  "errors.PERSON_PROCESSING_RESTRICTION_NOT_YOURS": {
+    "text": "Seule la personne qui a limité le traitement, ou un admin, peut lever la limitation.",
+    "from": "670018c88a9e"
+  },
+  "errors.PERSON_PROFILE_HELD": {
+    "text": "Un autre candidat de cet espace de travail a déjà ce profil LinkedIn.",
+    "from": "b7fc37c435b6"
+  },
+  "errors.PERSON_RESEARCH_NEEDS_PROFILE": {
+    "text": "Ajoutez d’abord son profil LinkedIn, pour que la recherche ait un profil à lire.",
+    "from": "c735ffd9a53f"
+  },
+  "errors.PERSON_RESEARCH_REFRESHING": {
+    "text": "Sa recherche est déjà en cours d’actualisation. Patientez quelques minutes.",
+    "from": "9d57d4192f6d"
+  },
+  "errors.PERSON_SUPPRESSED": {
+    "text": "Cette personne figure sur la liste d’exclusion de votre espace de travail et ne peut pas être ajoutée.",
+    "from": "5275f607f411"
+  },
+  "errors.PIPELINE_DEFAULT_IN_PROCESS": {
+    "text": "Le statut par défaut d’une étape reste dans le processus. Définissez d’abord un autre statut par défaut.",
+    "from": "cf191be00125"
+  },
+  "errors.PIPELINE_LABEL_TAKEN": {
+    "text": "Ce nom est déjà utilisé.",
+    "from": "2f53556f10c2"
+  },
+  "errors.PIPELINE_ORDER_INVALID": {
+    "text": "Le pipeline a changé entre-temps. Rechargez et réessayez.",
+    "from": "cd22a2cd81e4"
+  },
+  "errors.PIPELINE_STAGE_NOT_EMPTY": {
+    "text": "Cette étape a encore des statuts. Retirez-les avec l’étape, ou retirez-les d’abord.",
+    "from": "99aed0acad95"
+  },
+  "errors.PIPELINE_STAGE_REQUIRED": {
+    "text": "Le pipeline garde au moins une étape.",
+    "from": "2b16a9388c7c"
+  },
+  "errors.PIPELINE_STATUS_HELD": {
+    "text": "Quelqu’un est encore à ce statut. Déplacez cette personne vers un autre statut avant de le retirer.",
+    "from": "e1d6d68c5be3"
+  },
+  "errors.PIPELINE_STATUS_REQUIRED": {
+    "text": "Le pipeline garde au moins un statut dans le processus, où commencent les nouveaux candidats.",
+    "from": "7f4b385c599b"
+  },
+  "errors.PIPELINE_STATUS_RETIRED": {
+    "text": "Ce statut est retiré. Demandez à un admin de le restaurer dans Paramètres.",
+    "from": "c3818555b2b1"
+  },
+  "errors.PLATFORM_SETTING_NOT_CHANGED": {
+    "text": "Cette valeur est déjà celle par défaut.",
+    "from": "fc9271911e06"
+  },
+  "errors.PLATFORM_STEP_UP_REQUIRED": {
+    "text": "Entrez un code de votre application d’authentification pour continuer.",
+    "from": "ad70c374db71"
+  },
+  "errors.PLATFORM_TWO_FACTOR_REQUIRED": {
+    "text": "Configurez l’authentification à deux facteurs pour utiliser la console plateforme.",
+    "from": "c92d4c3ced2c"
+  },
+  "errors.PRIVACY_LINK_EXPIRED": {
+    "text": "Ce lien a expiré.",
+    "from": "4bf5cdfc1203"
+  },
+  "errors.PRIVACY_NOTICE_DAILY_LIMIT": {
+    "text": "Votre espace de travail a envoyé ses e-mails de confidentialité du jour. Réessayez demain.",
+    "from": "033a2fd996d4"
+  },
+  "errors.PRIVACY_NOTICE_NO_EMAIL": {
+    "text": "Aucune adresse e-mail n’est enregistrée pour cette personne.",
+    "from": "9a085c1a6e83"
+  },
+  "errors.PRIVACY_NOTICE_RECENTLY_SENT": {
+    "text": "Cette personne a reçu un avis de confidentialité ces 14 derniers jours.",
+    "from": "ef036fd454be"
+  },
+  "errors.PROFILE_LOOKUP_FAILED": {
+    "text": "La recherche LinkedIn est injoignable pour l’instant. Réessayez dans un instant, ou renseignez ses informations ci-dessous.",
+    "from": "507de78fc98a"
+  },
+  "errors.PROFILE_LOOKUP_NOT_A_PROFILE": {
+    "text": "Ce n’est pas un lien de profil LinkedIn : il doit ressembler à linkedin.com/in/…",
+    "from": "7e9e5c64bd1a"
+  },
+  "errors.PROJECT_ARCHIVED": {
+    "text": "Ce poste est archivé. Restaurez-le pour lancer la prospection.",
+    "from": "3bf8bdfc17ce"
+  },
+  "errors.PROJECT_LAST_LEAD": {
+    "text": "Un poste doit garder au moins un responsable.",
+    "from": "3b24fc210540"
+  },
+  "errors.PROMPT_ALREADY_LIVE": {
+    "text": "Cette version est déjà en ligne.",
+    "from": "822dec729aa5"
+  },
+  "errors.PROMPT_CONTRACT_BROKEN": {
+    "text": "Ce prompt doit garder ses variables exactement telles quelles.",
+    "from": "075472365728"
+  },
+  "errors.PROMPT_MODEL_UNAVAILABLE": {
+    "text": "Ce modèle d’IA ne peut pas servir pour ce prompt. Choisissez-en un autre.",
+    "from": "1eb0d872b7c7"
+  },
+  "errors.PROMPT_TRIAL_UNAVAILABLE": {
+    "text": "Ce prompt ne peut pas encore être essayé ici.",
+    "from": "919187d256f3"
+  },
+  "errors.RANKING_BRIEF_CHANGED": {
+    "text": "Les compétences du brief ont changé depuis l’ouverture. Rechargez pour les voir.",
+    "from": "3dc229a120c8"
+  },
+  "errors.RANKING_SCENARIO_STALE": {
+    "text": "Quelqu’un a enregistré ce scénario après que vous l’avez ouvert. Rechargez pour faire primer vos modifications.",
+    "from": "3599ad942e80"
+  },
+  "errors.RATE_LIMITED": {
+    "text": "Trop de requêtes en peu de temps. Attendez une minute et réessayez.",
+    "from": "e69108c89ac9"
+  },
+  "errors.REGISTRATION_EXPIRED": {
+    "text": "Cette inscription a expiré. Reconnectez-vous pour recommencer.",
+    "from": "c5d300d55256"
+  },
+  "errors.REPORT_LOGO_TOO_LARGE": {
+    "text": "Ce logo dépasse 2 Mo. Enregistrez une copie plus légère et importez-la de nouveau.",
+    "from": "572d1719da71"
+  },
+  "errors.REPORT_LOGO_UNREADABLE": {
+    "text": "Ce logo est illisible. Importez un fichier PNG ou JPEG.",
+    "from": "a1f276742861"
+  },
+  "errors.REPORT_TEMPLATE_BEING_READ": {
+    "text": "Ce modèle est encore en cours de lecture. Réessayez quand elle sera terminée.",
+    "from": "e96d1dd4e1ab"
+  },
+  "errors.REPORT_TEMPLATE_HAS_MACROS": {
+    "text": "Uncava n’accepte pas les fichiers Word avec macros. Dans Word, enregistrez une copie en Document Word (.docx) et importez-la.",
+    "from": "f11802ac9b89"
+  },
+  "errors.REPORT_TEMPLATE_LIMIT": {
+    "text": "Votre espace de travail a atteint la limite de modèles de rapport. Supprimez-en un pour en importer un autre.",
+    "from": "48594d1aacd7"
+  },
+  "errors.REPORT_TEMPLATE_NOT_PUBLISHED": {
+    "text": "Publiez ce modèle avant d’en faire le modèle par défaut.",
+    "from": "098e05dd5204"
+  },
+  "errors.REPORT_TEMPLATE_NOT_READY": {
+    "text": "Ce modèle n’est pas encore prêt. Confirmez les points signalés ou relancez sa lecture.",
+    "from": "6b3816d94dc6"
+  },
+  "errors.REPORT_TEMPLATE_NOT_WORD": {
+    "text": "Un PDF ne peut pas être rempli. Ouvrez le modèle dans Word et enregistrez-le en Document Word (.docx), ou demandez le fichier Word à son auteur.",
+    "from": "92e04adaef2f"
+  },
+  "errors.REPORT_TEMPLATE_STALE": {
+    "text": "Ce modèle a changé depuis son ouverture. Rechargez-le pour voir la dernière version.",
+    "from": "50c5fb2f0b30"
+  },
+  "errors.REPORT_TEMPLATE_TAGGED_BY_HAND": {
+    "text": "Ce modèle porte ses propres balises. Modifiez-les dans Word et remplacez le fichier.",
+    "from": "2350307d90d7"
+  },
+  "errors.REPORT_TEMPLATE_TAGS_BROKEN": {
+    "text": "Les balises du modèle ne vont pas par paires. Vérifiez que chaque {{#…}} a son {{/…}}, puis importez-le de nouveau.",
+    "from": "4adb1c56b92f"
+  },
+  "errors.REPORT_TEMPLATE_TAGS_UNKNOWN": {
+    "text": "Certaines balises du modèle ne sont pas de celles qu’Uncava remplit. Corrigez-les dans Word et importez-le de nouveau.",
+    "from": "35f7c44889ca"
+  },
+  "errors.REPORT_TEMPLATE_TOO_LARGE": {
+    "text": "Ce modèle dépasse 10 Mo, surtout à cause de ses images : dans Word, compressez-les (Fichier › Compresser les images) et importez le fichier de nouveau.",
+    "from": "65c8683fa938"
+  },
+  "errors.REPORT_TEMPLATE_UNREADABLE": {
+    "text": "Ce fichier Word n’a pas pu être ouvert. Enregistrez-le de nouveau dans Word et importez la copie.",
+    "from": "f9d5bc59c59c"
+  },
+  "errors.SEAT_LIMIT_REACHED": {
+    "text": "Toutes les places payées par votre espace de travail sont prises. Un admin peut en ajouter via Contacter Uncava dans Paramètres → Facturation.",
+    "from": "c8e532735176"
+  },
+  "errors.SESSION_NOT_FOUND": {
+    "text": "Cette session est déjà terminée.",
+    "from": "90e6c6045cb2"
+  },
+  "errors.SHARE_CLIENT_CONFIDENTIAL": {
+    "text": "Ce poste est confidentiel : l’e-mail ne peut pas nommer le client.",
+    "from": "47edcaef7411"
+  },
+  "errors.SSO_NOT_CONFIGURED": {
+    "text": "Aucun compte SSO n’a été trouvé pour cet e-mail. Connectez-vous avec votre e-mail et votre mot de passe, ou inscrivez-vous.",
+    "from": "77e9f945b9f5"
+  },
+  "errors.START_PAGE_UNAVAILABLE": {
+    "text": "Cette page ne vous est pas accessible. Choisissez-en une autre.",
+    "from": "523bbab02cdf"
+  },
+  "errors.STRATEGY_SEARCH_NAME_TAKEN": {
+    "text": "Une recherche de ce nom est déjà enregistrée ici.",
+    "from": "737da86b07db"
+  },
+  "errors.SUBPROCESSOR_NOTICE_CLOSED": {
+    "text": "Ce changement a déjà pris effet : il n’est plus possible de s’y opposer.",
+    "from": "4e32564dab8b"
+  },
+  "errors.SUBSCRIPTION_BILLED_BY_STRIPE": {
+    "text": "Cet espace de travail paie déjà via Stripe : changez d’offre depuis Factures et carte.",
+    "from": "c7865306ce32"
+  },
+  "errors.SUPPRESSION_UNAVAILABLE": {
+    "text": "La liste d’exclusion de votre espace de travail est inaccessible pour l’instant : aucun ajout n’est possible. Contactez l’assistance Uncava.",
+    "from": "3acbf8a2ca0a"
+  },
+  "errors.TASK_ASSIGNEE_NOT_ON_TEAM": {
+    "text": "Cette personne n’est pas dans l’équipe du poste. Ajoutez-la dans Équipe et accès, ou choisissez-en une qui y est.",
+    "from": "0658ea95210e"
+  },
+  "errors.TASK_CLOSED": {
+    "text": "Cette tâche est terminée ou supprimée. Rouvrez-la pour la modifier.",
+    "from": "9da03aeb4c43"
+  },
+  "errors.TASK_NOT_YOURS": {
+    "text": "Seuls la personne qui a créé cette tâche, celle à qui elle est attribuée, le responsable du poste ou un admin peuvent la modifier.",
+    "from": "b37b9544102a"
+  },
+  "errors.TASK_PRESET_EXISTS": {
+    "text": "Votre équipe a déjà ce préréglage.",
+    "from": "9af7ee6a39d8"
+  },
+  "errors.TEMPLATE_FALLBACK_REQUIRED": {
+    "text": "Le modèle de repli ne peut être ni archivé ni masqué : il sert pour tout intitulé sans autre correspondance.",
+    "from": "15aefbba5409"
+  },
+  "errors.TEMPLATE_IMPORT_INVALID": {
+    "text": "Certains modèles du fichier sont invalides : aucun n’a été importé.",
+    "from": "b8843cd7a8c8"
+  },
+  "errors.TEMPLATE_STALE": {
+    "text": "Quelqu’un a enregistré ce modèle après que vous l’avez ouvert. Rechargez pour voir sa version.",
+    "from": "833f4c13df60"
+  },
+  "errors.TERMS_VERSION_OUTDATED": {
+    "text": "Nos conditions ont encore changé pendant que cette page était ouverte. Rechargez-la pour les lire.",
+    "from": "ea566e4119ba"
+  },
+  "errors.TRIAGE_BULK_SCOPE_TOO_LARGE": {
+    "text": "Trop d’entreprises sont cochées pour une seule modification. Décochez-en quelques-unes, puis réessayez.",
+    "from": "bafc0ae3a73d"
+  },
+  "errors.TRIAGE_COMPANY_ALREADY_HELD": {
+    "text": "Ce poste a déjà une entreprise de ce nom.",
+    "from": "23ca1194d677"
+  },
+  "errors.TRIAGE_COMPANY_HAS_EXECUTIVES": {
+    "text": "Des cadres dirigeants sont rattachés à cette entreprise : rien n’a été retiré. Vérifiez qui s’y trouve, puis réessayez.",
+    "from": "924909951599"
+  },
+  "errors.TRIAGE_COMPANY_NOT_EDITABLE": {
+    "text": "Cette entreprise vient de l’export du marché : vous ne pouvez pas modifier ses informations.",
+    "from": "867666bd1b0b"
+  },
+  "errors.TRIAL_ENDED": {
+    "text": "L’essai de votre espace de travail est fini. Choisissez une offre pour continuer.",
+    "from": "b7769b242f23"
+  },
+  "errors.UNSUPPORTED_FILE_TYPE": {
+    "text": "Ce type de fichier n’est pas accepté.",
+    "from": "4dbc9b29b1cf"
+  },
+  "errors.WEBHOOK_ENDPOINT_LIMIT_REACHED": {
+    "text": "Cet espace de travail a atteint le nombre maximal de points de terminaison webhook. Supprimez-en un d’abord.",
+    "from": "a8afb344f35b"
+  },
+  "errors.WEBHOOK_SIGNING_UNAVAILABLE": {
+    "text": "Les webhooks ne peuvent pas encore être signés ici, donc pas ajoutés. Contactez l’assistance Uncava.",
+    "from": "51c1023e80e3"
+  },
+  "errors.WORDING_ALREADY_LIVE": {
+    "text": "Cette version est déjà en ligne.",
+    "from": "32c796b04985"
+  },
+  "errors.WORDING_DRAFT_OUTDATED": {
+    "text": "Certains brouillons reposent sur des textes qui ont changé depuis. Ouvrez-les, vérifiez-les et enregistrez-les de nouveau.",
+    "from": "8bc9b42d8a3e"
+  },
+  "errors.WORDING_DRAFTS_CHANGE_NOTHING": {
+    "text": "Ces brouillons disent déjà ce qui est en ligne. Abandonnez-les, ou modifiez-en un d’abord.",
+    "from": "c73d3c41b25b"
+  },
+  "errors.WORDING_FORBIDDEN_WORD": {
+    "text": "Ce mot ne peut pas apparaître à l’écran. Dites-le avec les mots du produit.",
+    "from": "d64f60dc401d"
+  },
+  "errors.WORDING_NOTHING_TO_PUBLISH": {
+    "text": "Il n’y a aucun brouillon à publier.",
+    "from": "d15a524ed376"
+  },
+  "errors.WORDING_PLACEHOLDERS_CHANGED": {
+    "text": "Gardez les mots entre accolades tels qu’ils sont écrits.",
+    "from": "b45a486e1694"
+  },
+  "errors.WORDING_RELEASE_BREAKS_RULES": {
+    "text": "Cette version contient des textes que les règles n’autorisent plus. Publiez une version qui les corrige au lieu de la mettre en ligne.",
+    "from": "f3d6600b3031"
+  },
+  "errors.WORKSPACE_EXPORT_RUNNING": {
+    "text": "Un export est déjà en préparation. Il sera bientôt prêt.",
+    "from": "610e6bbc1403"
+  },
+  "errors.WORKSPACE_EXPORT_UNAVAILABLE": {
+    "text": "Cet export n’est plus disponible. Lancez-en un nouveau.",
+    "from": "e1ed76f5da6a"
+  },
+  "errors.WORKSPACE_NAME_MISMATCH": {
+    "text": "Pour confirmer, tapez le nom exact de l’espace de travail.",
+    "from": "86264b6cea0d"
+  },
+  "errors.WORKSPACE_NOT_FOUND": {
+    "text": "Cet espace de travail ne vous est plus accessible.",
+    "from": "6e979f2aac0e"
+  },
+  "errors.ZOOM_CONNECT_CANCELLED": {
+    "text": "Zoom n’a pas été connecté.",
+    "from": "da60415be3ce"
+  },
+  "errors.ZOOM_CONNECT_FAILED": {
+    "text": "Zoom n’a pas pu être connecté. Réessayez.",
+    "from": "d0be038a97f3"
+  },
+  "errors.ZOOM_NOT_CONNECTED": {
+    "text": "Connectez d’abord Zoom.",
+    "from": "ee3d5a142005"
+  },
+  "errors.ZOOM_RECONNECT_NEEDED": {
+    "text": "Votre compte Zoom doit être reconnecté.",
+    "from": "7a2e8220ad10"
+  },
+  "errors.ZOOM_UNAVAILABLE": {
+    "text": "Zoom n’est pas configuré pour votre espace de travail. Demandez à un admin de le faire dans Paramètres → Intégrations.",
+    "from": "5baadbfa4d47"
+  }
+}

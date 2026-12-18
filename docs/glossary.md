@@ -114,6 +114,44 @@ changes. Copy no mockup draws — toasts, errors, banners, empty states — foll
 | **Rubric** / **Criterion** / **Judged criteria** / **The judge** / **Counts** / **Shown only** / **Label pairs** / **No result** | a dataset's rubric is the criteria the judge compares two answers on; the judge picks the better answer of a pair on each criterion, or a tie, and a run counts the pairs each version won. Judged criteria count toward a run's result only while the judge agrees with a person's labels; otherwise they are shown only. Label pairs is where a person picks A better, Tie or B better; "the person" is whoever labelled. A finished run nothing counted on has No result | LLM-as-judge, grader, score (for a judged criterion), calibration, ground truth, win rate, blind test |
 | **Migration** / **Sandbox** / **Bundle** / **Check** / **Problem** | Platform → Migrations: a firm's data brought in from another system by Uncava's staff. The sandbox is the workspace beside the firm's that a dry run fills and the firm reviews; a bundle is an extractor's export (.zip); the check reads it before anything is loaded, and a problem names a file, line, record and field, never a value | import, sync, test workspace, staging, error |
 
+## In other languages
+
+The words each language uses for the terms above (`docs/translation-style.md` for how to write it). A term not listed
+here is decided once, by the translation that first needs it, and added here in the same change.
+
+| Say | Deutsch | Français |
+|---|---|---|
+| Position | Position | poste |
+| Business unit | Geschäftsbereich | unité opérationnelle |
+| Client (agency) | Mandant | client |
+| Hiring manager | einstellende Führungskraft | responsable du recrutement |
+| Client contact | Ansprechperson beim Mandanten | contact client |
+| Company / Agency (the workspace's own firm) | Unternehmen / Personalberatung | entreprise / cabinet |
+| Executive | Führungskraft | cadre dirigeant |
+| Candidate | Kandidat, Kandidaten | candidat, candidats |
+| Workspace | Workspace | espace de travail |
+| Member | Mitglied | membre |
+| Lead / Researcher (a position's seats) | Lead / Research | responsable / chargé de recherche |
+| Universe | Universum | univers |
+| Shortlisted / Declined | Shortlist / Abgelehnt | présélectionné / écarté |
+| Out of process | Aus dem Prozess | hors processus |
+| Stage / Status | Phase / Status | étape / statut |
+| Recently approached | Kürzlich angesprochen | récemment approché |
+| Conversation | Konversation | conversation |
+| Working hours | Arbeitszeiten | horaires de travail |
+| Time zone / Date format / Time format | Zeitzone / Datumsformat / Zeitformat | fuseau horaire / format de date / format d’heure |
+| Workspace default | Workspace-Standard | par défaut de l’espace de travail |
+| Email signature / Email template | E-Mail-Signatur / E-Mail-Vorlage | signature d’e-mail / modèle d’e-mail |
+| Confidential report | vertraulicher Bericht | rapport confidentiel |
+| Standard (the built-in template) | Standard | Standard |
+| Consent | Einwilligung | consentement |
+| Privacy notice | Datenschutzhinweis | avis de confidentialité |
+| Sub-processor | Unterauftragsverarbeiter | sous-traitant ultérieur |
+| AI draft | KI-Entwurf | brouillon IA |
+| Two-factor authentication | Zwei-Faktor-Authentifizierung | authentification à deux facteurs |
+| Sign in | Anmelden | Se connecter |
+| Report a translation problem | Übersetzungsfehler melden | Signaler un problème de traduction |
+
 ## Never on screen
 
 - A vendor or infrastructure name the user did not choose: Nylas, Bright Data, ContactOut, Apollo,

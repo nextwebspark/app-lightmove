@@ -111,7 +111,9 @@ public class Wording implements PlatformConfigListener {
     }
 
     private static boolean servesFor(WordingEntry entry, String translated) {
-        if (WordingPlaceholders.hasStrayBrace(translated) && !WordingMessages.choosesWords(translated)) {
+        // A text that ships with literal braces (a template's {{#tags}}) keeps the right to them in every language.
+        if (WordingPlaceholders.hasStrayBrace(translated) && !WordingMessages.choosesWords(translated)
+                && !WordingPlaceholders.hasStrayBrace(entry.shippedText())) {
             return false;
         }
         if (WordingMessages.choosesWords(translated) && WordingMessages.quotesSyntax(translated)) {

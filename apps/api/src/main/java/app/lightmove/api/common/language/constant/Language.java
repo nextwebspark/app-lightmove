@@ -6,7 +6,8 @@ import java.util.Optional;
 
 /**
  * The languages Uncava's text exists in (docs/languages.md). English is the source every other language is translated
- * from. Adding one is a constant here, its catalogue files and a glossary column.
+ * from. Adding one is a constant here, its catalogue files and a glossary column; the SPA's {@code languages.ts}
+ * mirrors this list and {@code languages.test.ts} holds the two together.
  */
 public enum Language {
     EN("en", "English", "en-GB", LanguageStatus.OFFERED),
