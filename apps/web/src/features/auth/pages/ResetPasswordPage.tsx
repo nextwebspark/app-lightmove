@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Card, Field, FormError, Input, Logo } from "../../../components/ui";
 import { codeOf, messageFor } from "../../../lib/errorCodes";
+import { LanguageSwitcher } from "../../../lib/language/LanguageSwitcher";
 import { isMfaChallenge } from "../api/types";
 import { useAuth } from "../AuthProvider";
 import { homeFor } from "../homeFor";
@@ -141,6 +142,7 @@ export function ResetPasswordPage() {
           </>
         )}
       </Card>
+      {!invalidLink && <LanguageSwitcher />}
     </div>
   );
 }

@@ -10,6 +10,8 @@ export interface ListboxOption<T extends string> {
   detail?: string;
   /** More words a search matches beyond the label and detail (a zone's id, its countries). */
   keywords?: string;
+  /** A small tag after the label, as a Beta language carries. */
+  badge?: string;
 }
 
 export interface ListboxGroup<T extends string> {
@@ -32,6 +34,7 @@ export function ListboxSelect<T extends string>({
   disabled,
   width = 300,
   className,
+  leading,
   "aria-label": ariaLabel,
 }: {
   value: T;
@@ -45,6 +48,8 @@ export function ListboxSelect<T extends string>({
   disabled?: boolean;
   width?: number;
   className?: string;
+  /** Drawn before the choice in the button, as the language switcher's globe. */
+  leading?: ReactNode;
   "aria-label": string;
 }) {
   const groups = useMemo(() => groupsOf(options), [options]);
@@ -68,6 +73,7 @@ export function ListboxSelect<T extends string>({
       )}
       trigger={(open) => (
         <>
+          {leading}
           <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-start">
             {held ? <OptionText option={held} /> : <span className="truncate text-u-text3">—</span>}
           </span>
@@ -101,8 +107,22 @@ function OptionText<T extends string>({ option }: { option: ListboxOption<T> }):
   return (
     <>
       <span className={option.detail ? "flex-none" : "min-w-0 truncate"}>{option.label}</span>
+      {option.badge && <OptionBadge text={option.badge} />}
       {option.detail && <span className="min-w-0 truncate font-mono text-meta text-u-text3">{option.detail}</span>}
     </>
+  );
+}
+
+function OptionBadge({ text, className }: { text: string; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-block flex-none rounded-full border border-u-border-strong px-1.5 font-mono text-[10px] leading-4 tracking-wide text-u-text3",
+        className,
+      )}
+    >
+      {text}
+    </span>
   );
 }
 
@@ -175,7 +195,7 @@ function OptionList<T extends string>({
         id={optionId(listId, option.value)}
         role="option"
         aria-selected={isHeld}
-        aria-label={option.detail ? `${option.label} ${option.detail}` : option.label}
+        aria-label={[option.label, option.badge, option.detail].filter(Boolean).join(" ")}
         onMouseEnter={() => setActiveValue(option.value)}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onPick(option.value)}
@@ -187,6 +207,7 @@ function OptionList<T extends string>({
       >
         <span className="min-w-0 flex-1 truncate">
           {option.label}
+          {option.badge && <OptionBadge text={option.badge} className="ms-1.5" />}
           {option.detail && <span className="ms-1.5 font-mono text-meta font-normal text-u-text3">{option.detail}</span>}
         </span>
         {isHeld && <Icon d={ICONS.check} size={13} className="flex-none self-center text-u-accent" />}

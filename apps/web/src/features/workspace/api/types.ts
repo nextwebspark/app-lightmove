@@ -21,6 +21,8 @@ export interface WorkspaceDetail {
   persona: HiringPersona;
   company: WorkspaceCompany | null;
   dateTime: WorkspaceDateTime;
+  /** The language code the workspace reads in, English when it has none of its own. */
+  language: string;
   /** How long a deleted workspace is kept before everything is purged. */
   deletionGraceDays: number;
   /** How many days back a teammate's approach warns before outreach; 0 is off. */

@@ -770,6 +770,36 @@ export const settingsWording = defineWording(
       area: "Two factor change modal",
       text: "Could not reach Uncava. Check your connection and try again.",
     },
+    "workspaceLanguageCard.whatWorkspaceReadsIn": {
+      kind: "description",
+      area: "Workspace language card",
+      text: "What {workspaceName} reads in. Each member can choose their own in Settings → Profile, and dates and times follow Date & time below.",
+    },
+    "workspaceLanguageCard.newMembersStartInThis": {
+      kind: "help",
+      area: "Workspace language card",
+      text: "New members start in this language, and emails to candidates use it unless a person has their own.",
+    },
+    "workspaceLanguageCard.languageIsInBeta": {
+      kind: "help",
+      area: "Workspace language card",
+      text: "{language} is in beta: it was translated by AI. Members flag a wrong word with Report a translation problem in their account menu, and Uncava fixes it for everyone.",
+    },
+    "profileForm.languageIsInBeta": {
+      kind: "help",
+      area: "Profile form",
+      text: "{language} is in beta: it was translated by AI. Spot a wrong word? Choose Report a translation problem in your account menu.",
+    },
+    "workspaceLanguageCard.languageSavedToast": {
+      kind: "toast",
+      area: "Workspace language card",
+      text: "Language saved",
+    },
+    "profileForm.screensAndTheEmailsSent": {
+      kind: "help",
+      area: "Profile form",
+      text: "Screens and the emails sent to you. Dates and numbers follow Date & time below.",
+    },
     "workspaceDateTimeCard.dateAndTimeSavedToast": {
       kind: "toast",
       area: "Workspace date time card",

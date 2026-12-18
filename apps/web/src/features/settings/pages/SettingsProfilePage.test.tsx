@@ -21,6 +21,13 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string, opti
 
 vi.mock("../../auth/api/authApi");
 
+vi.mock("../../../lib/language/useShownLanguages", () => ({
+  useShownLanguages: () => [
+    { code: "en", name: "English", status: "OFFERED" },
+    { code: "es", name: "Español", status: "BETA" },
+  ],
+}));
+
 // AuthProvider exchanges the refresh cookie for a token before it will ask who the user is, so a test
 // that wants a signed-in user has to hand it one.
 vi.mock("../../../lib/apiClient", async (importOriginal) => ({
@@ -104,6 +111,14 @@ describe("SettingsProfilePage — your own profile", () => {
     URL.revokeObjectURL = vi.fn();
   });
 
+  it("tags a Beta workspace language it follows, and says it was translated by AI", async () => {
+    vi.mocked(authApi.me).mockResolvedValue({ ...admin, language: { effective: "es", own: null, workspace: "es" } });
+    renderPage();
+
+    expect(await screen.findByRole("button", { name: "Language" })).toHaveTextContent("Workspace default (Español)Beta");
+    expect(screen.getByText(/Español is in beta: it was translated by AI/)).toBeInTheDocument();
+  });
+
   it("fills the form from the session and states the standing it cannot change", async () => {
     renderPage();
 
@@ -114,7 +129,7 @@ describe("SettingsProfilePage — your own profile", () => {
     expect(picker("Timezone")).toHaveTextContent(/^Automatic\(GMT[+-]\d{2}:\d{2}\) .+ · this device$/);
     expect(picker("Date format")).toHaveTextContent(/^Workspace default/);
     expect(picker("Time format")).toHaveTextContent("Workspace default14:30 · 24-hour");
-    expect(picker("Language")).toHaveTextContent("Workspace default");
+    expect(picker("Language")).toHaveTextContent("Workspace default (English)");
 
     // Neither the address nor the role is an input — both are the workspace's to decide.
     expect(screen.getByText("alok@nextwebspark.com")).toBeInTheDocument();

@@ -10928,11 +10928,25 @@
       "text": "Could not reach Uncava. Check your connection and try again."
     },
     {
+      "key": "settings.profileForm.languageIsInBeta",
+      "page": "Settings",
+      "area": "Profile form",
+      "kind": "help",
+      "text": "{language} is in beta: it was translated by AI. Spot a wrong word? Choose Report a translation problem in your account menu."
+    },
+    {
       "key": "settings.profileForm.noTimeZoneMatches",
       "page": "Settings",
       "area": "Profile form",
       "kind": "description",
       "text": "No time zone matches"
+    },
+    {
+      "key": "settings.profileForm.screensAndTheEmailsSent",
+      "page": "Settings",
+      "area": "Profile form",
+      "kind": "help",
+      "text": "Screens and the emails sent to you. Dates and numbers follow Date & time below."
     },
     {
       "key": "settings.profileForm.sequencesScheduledEmailsAndYour",
@@ -11976,6 +11990,34 @@
       "area": "Workspace export card",
       "kind": "description",
       "text": "The last export expired on {day} and was deleted."
+    },
+    {
+      "key": "settings.workspaceLanguageCard.languageIsInBeta",
+      "page": "Settings",
+      "area": "Workspace language card",
+      "kind": "help",
+      "text": "{language} is in beta: it was translated by AI. Members flag a wrong word with Report a translation problem in their account menu, and Uncava fixes it for everyone."
+    },
+    {
+      "key": "settings.workspaceLanguageCard.languageSavedToast",
+      "page": "Settings",
+      "area": "Workspace language card",
+      "kind": "toast",
+      "text": "Language saved"
+    },
+    {
+      "key": "settings.workspaceLanguageCard.newMembersStartInThis",
+      "page": "Settings",
+      "area": "Workspace language card",
+      "kind": "help",
+      "text": "New members start in this language, and emails to candidates use it unless a person has their own."
+    },
+    {
+      "key": "settings.workspaceLanguageCard.whatWorkspaceReadsIn",
+      "page": "Settings",
+      "area": "Workspace language card",
+      "kind": "description",
+      "text": "What {workspaceName} reads in. Each member can choose their own in Settings → Profile, and dates and times follow Date & time below."
     },
     {
       "key": "settings.workspaceModeCard.clientsPositionsAndEverythingMapped",
