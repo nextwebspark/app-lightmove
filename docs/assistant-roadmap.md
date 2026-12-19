@@ -73,7 +73,7 @@ Read from the code on this branch; numbers from `docs/eval/assistant-eval.md` (2
   The 13th question back is dropped without a word — neither the model nor the consultant knows.
 - Earlier tool results are never replayed; an earlier answer carries its card as a `<suggested_companies>` block
   (`CardMemory`: the newest three in full, older ones as title + count) and its questions (`QuestionMemory`).
-- Each turn records `model`, `input_tokens`, `output_tokens` — the sum over its rounds — and, since Phase 0 (V287),
+- Each turn records `model`, `input_tokens`, `output_tokens` — the sum over its rounds — and, since Phase 0 (V289),
   `rounds`, `context_tokens`, `peak_context_tokens` and `cached_tokens`.
 
 **Gaps already on record** (`ai-production-readiness.md`)

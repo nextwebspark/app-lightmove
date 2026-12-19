@@ -25,6 +25,7 @@ import {
 import { ConsentProof, ProofToggle } from "../consent/ConsentProof";
 import { ActorFace, EntryKindTile, KindTile } from "./ActivityVisuals";
 import { datePartsOf, formatInstantTime } from "../../../../lib/datetime";
+import { candidatesWording } from "../../wording";
 
 interface ItemProps {
   entry: PersonTimelineEntry;
@@ -280,7 +281,7 @@ export function PreviewOf({ preview, taskState = "open" }: { preview: ActivityPr
           <NoteChips aboutThePerson={preview.aboutThePerson} edited={preview.edited} />
         </span>
       ) : (
-        <span className="text-note text-u-text3">This note was deleted.</span>
+        <span className="text-note text-u-text3">{candidatesWording.text("activityItems.thisNoteWasDeleted")}</span>
       );
     case "status":
       return (
@@ -334,7 +335,7 @@ export function PreviewOf({ preview, taskState = "open" }: { preview: ActivityPr
       return (
         <span className="flex flex-col gap-1 text-note text-u-text3">
           {preview.door && <span>{preview.door}</span>}
-          {preview.mapped && <span>Already in your candidates, so added rather than duplicated</span>}
+          {preview.mapped && <span>{candidatesWording.text("activityItems.alreadyInYourCandidatesSo")}</span>}
           {preview.reason && <span>Why: {preview.reason}</span>}
         </span>
       );

@@ -21,6 +21,7 @@ import {
 } from "../lib/triageCompanyColumns";
 import { triageRowId, type TriageCompanyRow } from "../lib/triageRows";
 import { AddExecutiveChoice } from "./AddExecutiveChoice";
+import { companiesWording } from "../wording";
 
 /**
  * The Companies grid over the shared {@link DataGrid}: rows are a person at a company ({@link TriageCompanyRow});
@@ -198,7 +199,7 @@ export function TriageCompanyTable({
       onLayoutChange={onLayoutChange}
       loading={loading}
       error={error}
-      errorMessage="That list could not be loaded. Refresh, or check you still have access to this mandate."
+      errorMessage={companiesWording.text("triageCompanyTable.thatListCouldNotBe")}
       emptyMessage={emptyMessage}
       columnFilters={columnFilters}
       activeRowId={activeRowId}
@@ -295,7 +296,9 @@ function TriageLineCard({
             <Icon d={ICONS.chevronRight} size={16} className="flex-none text-u-text3" />
           </button>
         ) : (
-          <span className="text-meta text-u-text3">{candidate.companyName ?? "Employer not in the universe"}</span>
+          <span className="text-meta text-u-text3">
+            {candidate.companyName ?? companiesWording.text("triageCompanyTable.employerNotInTheUniverse")}
+          </span>
         )}
       </div>
 

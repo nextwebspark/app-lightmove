@@ -19,6 +19,7 @@ import {
 import type { TalentMapPreferences } from "../lib/useTalentMapPreferences";
 import { TalentMapPopup } from "./TalentMapPopup";
 import { TalentMapTree } from "./TalentMapTree";
+import { talentMapWording } from "../wording";
 
 /**
  * Lazy, so the table view never downloads a map library: `mapbox-gl` is imported by this one module
@@ -198,20 +199,28 @@ export function TalentMapView({
                 />
                 {counts && counts.companies === 0 && counts.executives === 0 && (
                   <p className="px-3 py-4 text-[12.5px] text-u-text3">
-                    {searching ? "Nothing matches that search." : "Nothing mapped yet."}
+                    {searching
+                      ? talentMapWording.text("talentMapView.nothingMatchesThatSearch")
+                      : talentMapWording.text("talentMapView.nothingMappedYet")}
                   </p>
                 )}
               </>
             ) : null}
             {tree && tree.counts.unlocated > 0 && !expanded.has(UNLOCATED_KEY) && (
               <p className="px-3 py-2 font-mono text-[11px] text-u-text3">
-                {tree.counts.unlocated} without a location on the map.
+                {talentMapWording.text("talentMapView.withoutALocationOnThe", {
+                  unlocated: tree.counts.unlocated,
+                })}
               </p>
             )}
             {page && (page.totalCompanies > page.companies.length || page.totalCandidates > page.candidates.length) && (
               <p role="status" className="px-3 py-2 font-mono text-[11px] text-u-text3">
-                Showing {page.companies.length} of {page.totalCompanies} companies and{" "}
-                {page.candidates.length} of {page.totalCandidates} executives.
+                {talentMapWording.text("talentMapView.showingOfCompaniesAndOf", {
+                  companiesCount: page.companies.length,
+                  totalCompanies: page.totalCompanies,
+                  candidatesCount: page.candidates.length,
+                  totalCandidates: page.totalCandidates,
+                })}
               </p>
             )}
           </div>
@@ -223,13 +232,13 @@ export function TalentMapView({
           <EmptyState
             icon={<Icon d={ICONS.warning} size={22} />}
             title="We couldn't load the map"
-            body="The mapping could not be read. Switch back to the table, or try again in a moment."
+            body={talentMapWording.text("talentMapView.theMappingCouldNotBe")}
           />
         ) : unsupported ? (
           <EmptyState
             icon={<Icon d={ICONS.globe} size={22} />}
             title="This browser can't draw the globe"
-            body="The map needs WebGL, which this browser has turned off or does not support. The table shows the same mapping."
+            body={talentMapWording.text("talentMapView.theMapNeedsWebglWhich")}
           />
         ) : (
           <Suspense fallback={<GlobeSkeleton />}>
@@ -294,10 +303,12 @@ export function TalentMapView({
         {tree && features.features.length === 0 && !loading && !error && !unsupported && (
           <div className="pointer-events-none absolute inset-x-0 top-1/3 flex justify-center px-4">
             <div className="max-w-[360px] rounded-[10px] border border-u-border-strong bg-u-surface/95 px-4 py-3 text-center text-[12.5px] text-u-text2 shadow-u-e3 backdrop-blur">
-              <div className="font-semibold text-u-text">Nothing to place on the map yet</div>
+              <div className="font-semibold text-u-text">
+                {talentMapWording.text("talentMapView.nothingToPlaceOnThe")}
+              </div>
               {tree && tree.counts.unlocated > 0
-                ? `${tree.counts.unlocated} of the mandate's rows have no city or country the map can use.`
-                : "Add a company with a city or country and it will appear here."}
+                ? talentMapWording.text("talentMapView.ofTheMandatesRowsHave", { unlocated: tree.counts.unlocated })
+                : talentMapWording.text("talentMapView.addACompanyWithA")}
             </div>
           </div>
         )}

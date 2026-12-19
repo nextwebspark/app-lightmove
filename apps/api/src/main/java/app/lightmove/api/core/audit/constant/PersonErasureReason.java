@@ -12,7 +12,9 @@ import lombok.experimental.Accessors;
 public enum PersonErasureReason {
 
     RETENTION("retention"),
-    NEVER_CONTACTED("retention-never-contacted");
+    NEVER_CONTACTED("retention-never-contacted"),
+    /** A filing taken back: research named a profile the suppression list holds, under another address of it. */
+    SUPPRESSED_PROFILE("suppressed-profile");
 
     private final String value;
 

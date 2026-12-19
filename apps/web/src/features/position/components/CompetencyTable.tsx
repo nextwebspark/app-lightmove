@@ -12,6 +12,7 @@ import type { ListReceipt } from "../lib/documentFill";
 import { rebalance } from "../lib/rebalance";
 import { BriefButton, ColumnHead, Eyebrow, RemoveDot, StatusBadge } from "./BriefFields";
 import { ProvenanceMarker } from "./ProvenanceMarker";
+import { briefWording } from "../wording";
 
 /** What PutCompetenciesRequest accepts; an 11th row would fail the autosave, not just the step. */
 const MAX_ROWS = 10;
@@ -141,7 +142,7 @@ export function CompetencyTable({
           </DndContext>
 
           {rows.length === 0 && (
-            <p className="px-4 py-3 text-note text-u-text3">No competencies yet.</p>
+            <p className="px-4 py-3 text-note text-u-text3">{briefWording.text("competencyTable.noCompetenciesYet")}</p>
           )}
         </div>
       </div>

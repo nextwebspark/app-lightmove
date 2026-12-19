@@ -1,5 +1,6 @@
 import { cn } from "../../../lib/cn";
 import type { ChartResult, ChartType } from "../api/types";
+import { dashboardsWording } from "../wording";
 
 const HUES = [
   "var(--color-u-chart-1)",
@@ -39,7 +40,9 @@ export function DashboardChart({ result, chart }: { result: ChartResult; chart: 
       {result.note && <p className="mt-3 text-meta italic text-u-text3">{result.note}</p>}
       {result.truncated && (
         <p className="mt-2 text-meta text-u-text3">
-          {result.folded ? "Showing the largest groups; the rest are folded into Other." : "Showing the largest groups only."}
+          {result.folded
+            ? dashboardsWording.text("dashboardChart.showingTheLargestGroupsThe")
+            : dashboardsWording.text("dashboardChart.showingTheLargestGroupsOnly")}
         </p>
       )}
     </div>
@@ -61,7 +64,7 @@ function KpiFigure({ result }: { result: ChartResult }) {
 }
 
 function Empty() {
-  return <p className="mt-4 text-note text-u-text3">Nothing to show yet.</p>;
+  return <p className="mt-4 text-note text-u-text3">{dashboardsWording.text("dashboardChart.nothingToShowYet")}</p>;
 }
 
 function BarRows({ result }: { result: ChartResult }) {
@@ -244,7 +247,9 @@ function StackedRows({ result }: { result: ChartResult }) {
               <div className="flex justify-between gap-2.5 text-note">
                 <span className="font-semibold">{label}</span>
                 <span className="text-u-text3">
-                  {hidden ? "Fewer than 3 recorded" : `${formatFigure(totals[row])}${result.percent ? " recorded" : ""}`}
+                  {hidden
+                    ? dashboardsWording.text("dashboardChart.fewerThanThreeRecorded")
+                    : `${formatFigure(totals[row])}${result.percent ? " recorded" : ""}`}
                 </span>
               </div>
               {hidden ? (

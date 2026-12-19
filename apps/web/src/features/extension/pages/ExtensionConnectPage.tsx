@@ -1,49 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Card, Logo, Spinner } from "../../../components/ui";
+import { Button, buttonClassName, Card, Logo, Spinner } from "../../../components/ui";
 import { ApiRequestError } from "../../../lib/apiClient";
 import * as extensionApi from "../api/extensionApi";
-
-/**
- * The extension this page hands the session to: the EXTENSION_ID build arg (fallback in `vite.config.ts`). Must
- * match the API's `lightmove.web.cors-allowed-origins` `chrome-extension://` origin — see the extension README.
- */
-const EXTENSION_ID = __EXTENSION_ID__;
+import { CAPTURE_EXTENSION_ID, CAPTURE_STORE_URL, extensionAnswers, extensionChannel } from "../lib/captureExtension";
+import { extensionWording } from "../wording";
 
 /** Shared verbatim with the extension's service worker — the one contract between them. */
 const STORE_PAIRED_SESSION = "storePairedSession";
 
-/** Asked before anything is minted, purely to find out whether the extension answers at all. */
-const PING = "ping";
-
 type ConnectState = "pairing" | "paired" | "notInstalled" | "failed";
-
-/** What `chrome.runtime` looks like from a web page: present only when an extension exposes it. */
-interface PageAccessibleChromeRuntime {
-  sendMessage: (
-    extensionId: string,
-    message: unknown,
-    callback: (response?: { ok?: boolean; message?: string }) => void,
-  ) => void;
-  lastError?: { message?: string };
-}
-
-function extensionChannel(): PageAccessibleChromeRuntime | null {
-  const runtime = (window as { chrome?: { runtime?: PageAccessibleChromeRuntime } }).chrome?.runtime;
-  return typeof runtime?.sendMessage === "function" ? runtime : null;
-}
-
-/** Whether Uncava Capture is installed and listening, asked with a message that changes nothing. */
-function extensionAnswers(runtime: PageAccessibleChromeRuntime): Promise<boolean> {
-  return new Promise((resolve) => {
-    try {
-      runtime.sendMessage(EXTENSION_ID, { kind: PING }, (response) => {
-        resolve(!runtime.lastError && Boolean(response));
-      });
-    } catch {
-      resolve(false);
-    }
-  });
-}
 
 export function ExtensionConnectPage() {
   const [state, setState] = useState<ConnectState>("pairing");
@@ -75,7 +40,7 @@ export function ExtensionConnectPage() {
       // Addressed to one extension, never `window.postMessage`: that reaches every listener in the
       // frame, and a content script's isolated world does not isolate it from those events — so any
       // other extension with a broad content script would read this refresh token off the page.
-      runtime.sendMessage(EXTENSION_ID, { kind: STORE_PAIRED_SESSION, session }, (response) => {
+      runtime.sendMessage(CAPTURE_EXTENSION_ID, { kind: STORE_PAIRED_SESSION, session }, (response) => {
         // `lastError` has to be read or Chrome logs an unchecked-error warning; it is also the only
         // signal that the id named above resolves to nothing installed.
         isPairing.current = false;
@@ -126,8 +91,7 @@ function ConnectStatus({
       <>
         <h1 className="mt-6 text-lg font-semibold text-u-text">Uncava Capture is connected</h1>
         <p className="mt-2 text-sm leading-relaxed text-u-text2">
-          You can close this tab. Open the extension from your toolbar, or press ⌥⇧L, on any company
-          page to capture it into a mandate.
+          {extensionWording.text("extensionConnectPage.youCanCloseThisTab")}
         </p>
         <p className="mt-4 text-xs text-u-text3">
           It appears in Settings → Active sessions as <span className="font-medium">Uncava Capture</span>,
@@ -142,12 +106,16 @@ function ConnectStatus({
       <>
         <h1 className="mt-6 text-lg font-semibold text-u-text">Extension not detected</h1>
         <p className="mt-2 text-sm leading-relaxed text-u-text2">
-          This page could not reach Uncava Capture. Install it, make sure it is enabled at
-          <span className="font-mono"> chrome://extensions</span>, then try again.
+          {extensionWording.text("extensionConnectPage.couldNotReachTheExtension")}
         </p>
-        <Button className="mt-5" onClick={onConnect}>
-          Try again
-        </Button>
+        <div className="mt-5 flex justify-center gap-2">
+          <a href={CAPTURE_STORE_URL} target="_blank" rel="noopener noreferrer" className={buttonClassName()}>
+            Add to Chrome
+          </a>
+          <Button variant="secondary" onClick={onConnect}>
+            Try again
+          </Button>
+        </div>
       </>
     );
   }
@@ -169,7 +137,9 @@ function ConnectStatus({
   return (
     <>
       <h1 className="mt-6 text-lg font-semibold text-u-text">Connecting Uncava Capture…</h1>
-      <p className="mt-2 text-sm leading-relaxed text-u-text2">Handing the session to the extension.</p>
+      <p className="mt-2 text-sm leading-relaxed text-u-text2">
+        {extensionWording.text("extensionConnectPage.handingTheSessionToThe")}
+      </p>
       <div className="mt-5 flex justify-center">
         <Spinner />
       </div>
@@ -185,7 +155,7 @@ function ConnectStatus({
  */
 function refusalMessage(error: unknown): string {
   if (error instanceof ApiRequestError && error.code === "RATE_LIMITED") {
-    return "Too many attempts to connect the extension. Try again in an hour.";
+    return extensionWording.text("extensionConnectPage.tooManyAttemptsToConnect");
   }
-  return "The workspace could not create a session for the extension.";
+  return extensionWording.text("extensionConnectPage.theWorkspaceCouldNotCreate");
 }

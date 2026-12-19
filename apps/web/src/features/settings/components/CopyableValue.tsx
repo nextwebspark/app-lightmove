@@ -3,6 +3,7 @@ import { Icon, ICONS } from "../../../components/layout/Icon";
 import { useToast } from "../../../components/ui";
 import { cn } from "../../../lib/cn";
 import { copyText } from "../../../lib/clipboard";
+import { settingsWording } from "../wording";
 
 /** A value an admin hands to someone else — a redirect URI, an approval link — shown whole, with a Copy beside it. */
 export function CopyableValue({ label, value, showLabel = true }: { label: string; value: string; showLabel?: boolean }) {
@@ -43,7 +44,9 @@ export function CopyButton({
   const toast = useToast();
 
   const handleCopy = async () => {
-    toast((await copyText(value)) ? `${what} copied` : "Couldn't copy — select it and copy it yourself");
+    toast((await copyText(value)) ? settingsWording.text("copyableValue.copiedToast", {
+      what,
+    }) : settingsWording.text("copyableValue.couldntCopySelectItAndToast"));
   };
 
   return (

@@ -3,6 +3,7 @@ package app.lightmove.api.candidate.controller;
 import app.lightmove.api.candidate.dto.AddSuppressionRequest;
 import app.lightmove.api.candidate.dto.SuppressionResponse;
 import app.lightmove.api.candidate.model.SuppressionAddition;
+import app.lightmove.api.candidate.service.SuppressionAdd;
 import app.lightmove.api.candidate.service.SuppressionLift;
 import app.lightmove.api.candidate.service.SuppressionListService;
 import app.lightmove.api.core.config.DataProtectionSettings;
@@ -35,6 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SuppressionController {
 
     private final SuppressionListService suppressions;
+    private final SuppressionAdd addition;
     private final SuppressionLift lift;
 
     @GetMapping
@@ -49,10 +51,10 @@ public class SuppressionController {
     public ResponseEntity<List<SuppressionResponse>> add(@AuthenticationPrincipal AuthPrincipal principal,
                                                          @Valid @RequestBody AddSuppressionRequest request,
                                                          HttpServletRequest httpRequest) {
-        SuppressionAddition addition = suppressions.add(principal.userId(), principal.requireWorkspaceId(), request,
+        SuppressionAddition added = addition.add(principal.userId(), principal.requireWorkspaceId(), request,
                 httpRequest);
-        return ResponseEntity.status(addition.added() > 0 ? HttpStatus.CREATED : HttpStatus.OK)
-                .body(addition.entries());
+        return ResponseEntity.status(added.added() > 0 ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(added.entries());
     }
 
     @DeleteMapping("/{suppressionId}")

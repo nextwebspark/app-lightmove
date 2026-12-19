@@ -1,6 +1,7 @@
 import type { CompanyRef, CompanySuggestion } from "../api/types";
 import { CompanySearchCombobox } from "./CompanySearchCombobox";
 import { SelectionPill } from "../../../components/ui/SelectionPill";
+import { strategyWording } from "../wording";
 
 /**
  * The Off-limits panel: companies this mandate may not approach. Binding, with no show-anyway toggle — barred companies
@@ -31,7 +32,7 @@ export function OffLimitsFilter({
   return (
     <div className="flex flex-col gap-3">
       <p className="font-sans text-[12px] leading-relaxed text-u-text3">
-        Companies added here will be completely excluded from your active search results.
+        {strategyWording.text("offLimitsFilter.companiesAddedHereWillBe")}
       </p>
 
       <CompanySearchCombobox
@@ -45,7 +46,9 @@ export function OffLimitsFilter({
           EXCLUDED ({companies.length})
         </div>
         {companies.length === 0 ? (
-          <p className="font-sans text-[12px] text-u-text3">Nothing excluded yet.</p>
+          <p className="font-sans text-[12px] text-u-text3">
+            {strategyWording.text("offLimitsFilter.nothingExcludedYet")}
+          </p>
         ) : (
           <div className="flex flex-wrap gap-[6px]">
             {companies.map((company) => (

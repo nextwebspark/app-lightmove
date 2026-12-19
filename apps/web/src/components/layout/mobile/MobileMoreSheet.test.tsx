@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -23,15 +24,17 @@ const GROUPS = [
 
 function renderSheet(onClose = vi.fn(), path = "/projects/p1/strategy") {
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <MobileMoreSheet
-        open
-        onClose={onClose}
-        title="Group CFO"
-        groups={GROUPS}
-        backLink={{ to: "/", label: "My positions", icon: ICONS.back }}
-      />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <MobileMoreSheet
+          open
+          onClose={onClose}
+          title="Group CFO"
+          groups={GROUPS}
+          backLink={{ to: "/", label: "My positions", icon: ICONS.back }}
+        />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
   return onClose;
 }

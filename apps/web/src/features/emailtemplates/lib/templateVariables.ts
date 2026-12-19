@@ -4,6 +4,7 @@ import {
   tokenNameOf,
   tokenUsesIn,
 } from "../../outreach/lib/sequenceTokens";
+import { emailTemplatesWording } from "../wording";
 
 /** The variables a template may hold here: the sequence bar's, less the opener. */
 export function templateVocabulary(bookingLinkOffered: boolean): string[] {
@@ -21,7 +22,9 @@ export function variableProblemOf(text: string, vocabulary: readonly string[]): 
     if (!vocabulary.includes(use.name)) {
       return `{{${use.name}}} isn't a variable Uncava can fill. Insert one from the Insert bar.`;
     }
-    if (use.name === "bookingLink" && use.fallback !== null) return "A booking link cannot have a fallback.";
+    if (use.name === "bookingLink" && use.fallback !== null) {
+      return emailTemplatesWording.text("templateVariables.aBookingLinkCannotHave");
+    }
   }
   return null;
 }

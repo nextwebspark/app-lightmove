@@ -1,0 +1,21 @@
+{
+  "entries": [
+    { "key": "test.positions.archivedToast", "page": "Positions", "area": "Archive", "kind": "toast",
+      "text": "{name} archived. It stays in Reports." },
+    { "key": "test.positions.emptyBody", "page": "Positions", "area": "List", "kind": "empty-state",
+      "text": "Positions you're on appear here. Ask a lead to add you, or create one." },
+    { "key": "test.clients.emptyBody", "page": "Clients", "area": "List", "kind": "empty-state",
+      "text": "No {units} yet. Add one to start a position for it.", "maxLength": 80 },
+    { "key": "test.privacy.contactHelp", "page": "Privacy", "area": "Your rights", "kind": "help",
+      "text": "Write to privacy@uncava.example if anything here is wrong." },
+    { "key": "test.templates.tagsUnpaired", "page": "Errors", "area": "TEMPLATE_TAGS_UNPAIRED", "kind": "error",
+      "text": "The template's tags don't pair up. Check each {{#…}} has its {{/…}}." },
+    { "key": "test.settings.enrichmentHelp", "page": "Settings", "area": "Integrations", "kind": "help",
+      "text": "Untick enrichment to stop new profiles being filled in." },
+    { "key": "test.settings.calendarHelp", "page": "Settings", "area": "Integrations", "kind": "help",
+      "text": "Calendars sync through Nylas once a mailbox is connected." },
+    { "key": "test.email.invitationBody", "page": "Emails", "area": "Invitation", "kind": "email",
+      "surface": "EMAILS", "text": "{inviter} added you to {workspace} on Uncava." }
+  ],
+  "neverOnScreen": []
+}

@@ -12,6 +12,7 @@ import type { PipelineRow } from "../../pipeline/api/types";
 import type { MailboxState } from "../lib/mailboxState";
 import type { MailboxConnect } from "../lib/useMailboxConnect";
 import { ConnectFirstButton, mailboxBlockerOf, WAITING_ON_MAILBOX } from "./ConnectFirstButton";
+import { outreachWording } from "../wording";
 
 /** Who is offered before anything is typed: the newest on the position, the likeliest first approach. */
 const SUGGESTED = 5;
@@ -149,7 +150,9 @@ function PersonPicker({ projectId, onPick }: { projectId: string; onPick: (recip
         <LinesSkeleton className="px-1 py-2" />
       ) : shown.length === 0 ? (
         <p className="px-1 py-2 text-note text-u-text3">
-          {typed ? "No one on this position matches." : "Nobody on this position yet."}
+          {typed
+            ? outreachWording.text("newEmailButton.noOneOnThisPosition")
+            : outreachWording.text("newEmailButton.nobodyOnThisPositionYet")}
         </p>
       ) : (
         <>
@@ -185,8 +188,10 @@ function PersonPicker({ projectId, onPick }: { projectId: string; onPick: (recip
       {!people.isPending && !people.isError && matching.length > shown.length && (
         <p className="border-t border-u-border px-2 pt-1.5 text-meta text-u-text3">
           {typed
-            ? `${matching.length - shown.length} more. Keep typing to narrow.`
-            : `Type to find anyone of the ${everyone.length} on this position.`}
+            ? outreachWording.text("newEmailButton.moreKeepTypingToNarrow", {
+              moreCount: matching.length - shown.length,
+            })
+            : outreachWording.text("newEmailButton.typeToFindAnyoneOf", { everyoneCount: everyone.length })}
         </p>
       )}
     </div>

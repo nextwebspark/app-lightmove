@@ -15,6 +15,7 @@ import { groupByUrgency } from "../lib/taskUrgency";
 import { useTasksChanged } from "../lib/useTasksChanged";
 import { DueText } from "./TaskBits";
 import { DoneTaskRow, OpenTaskRow, TaskCheckbox } from "./TaskRow";
+import { tasksWording } from "../wording";
 
 /** How long "Done. Set the next one?" stays before the bar settles to its empty state. */
 const SET_NEXT_PROMPT_MS = 6000;
@@ -88,7 +89,7 @@ export function NextActionBar({
         className={cn(frame, "border-transparent bg-u-direct-tint text-note text-u-text2 motion-safe:animate-[fade-up_220ms_ease_both]", className)}
       >
         <Icon d={ICONS.checkCircle} size={15} className="flex-none text-u-direct" />
-        <span className="min-w-0 flex-1 truncate">Done. Set the next one?</span>
+        <span className="min-w-0 flex-1 truncate">{tasksWording.text("nextActionBar.doneSetTheNextOne")}</span>
         <button
           type="button"
           onClick={() => onOpen(null)}
@@ -117,7 +118,11 @@ export function NextActionBar({
     return (
       <div className={cn(frame, "border-dashed border-u-border-strong text-note text-u-text3", className)}>
         <Icon d={ICONS.calendar} size={14} className="flex-none" />
-        <span className="min-w-0 flex-1 truncate">No next action for {firstName}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {tasksWording.text("nextActionBar.noNextActionFor", {
+            firstName,
+          })}
+        </span>
         <button
           type="button"
           onClick={() => onOpen(null)}
@@ -380,7 +385,9 @@ export function NextActionsPanel({
 
       <div ref={list} className="flex flex-col gap-1">
         {tasks.open.length === 0 && (
-          <p className="px-2 py-3 text-note text-u-text3">Nothing open. Every executive in play should have a next action.</p>
+          <p className="px-2 py-3 text-note text-u-text3">
+            {tasksWording.text("nextActionBar.nothingOpenEveryExecutiveIn")}
+          </p>
         )}
         {groups.map((group) => (
           <section key={group.urgency} aria-label={group.label}>
@@ -485,7 +492,9 @@ export function useTaskCompletion(projectId: string, onCompleted?: () => void): 
       setCompletedId(task.id);
       tasksChanged(projectId);
       onCompleted?.();
-      toast.success(`Done · ${task.title}`, { undo: () => reopening.mutate(task.id) });
+      toast.success(tasksWording.text("nextActionBar.doneToast", {
+        title: task.title,
+      }), { undo: () => reopening.mutate(task.id) });
     },
     onError: (error) => toast.error(messageFor(error)),
   });

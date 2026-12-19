@@ -27,6 +27,8 @@ import type { CardConsent } from "./PipelineCard";
 import type { CardActionKind, CardActionsUnavailable } from "./PipelineCardActions";
 import { PositionConsentPopup } from "../../candidates/components/consent/PositionConsentPopup";
 import { ScheduleCallLauncher } from "./ScheduleCallLauncher";
+import { pipelineWording } from "../wording";
+import { CaptureExtensionHint } from "../../extension/components/CaptureExtensionHint";
 
 /**
  * In universe read as the position's pipeline (`Position.dc.html`, `view=pipeline`): every executive on the position
@@ -137,10 +139,11 @@ export function PipelineView({
           {rows.length === 0 && (
             <p role="status" className="px-5 pt-3 text-note text-u-text3">
               {search.trim()
-                ? "No executives match that search."
-                : "No executives on this position yet. Add one, or find executives from Table."}
+                ? pipelineWording.text("pipelineView.noExecutivesMatchThatSearch")
+                : pipelineWording.text("pipelineView.noExecutivesOnThisPosition")}
             </p>
           )}
+          {rows.length === 0 && !search.trim() && <CaptureExtensionHint className="px-5 pt-1.5 text-note text-u-text3" />}
           <PipelineBoard
             projectId={project.id}
             clientName={project.clientName}
@@ -175,7 +178,9 @@ export function PipelineView({
               {
                 onSuccess: () =>
                   toast.success(
-                    `Visible to the ${vocabulary.unitLower}, without consent on record. The audit log notes it`,
+                    pipelineWording.text("pipelineView.visibleToTheWithoutConsentToast", {
+                      unitLower: vocabulary.unitLower,
+                    }),
                   ),
               },
             );

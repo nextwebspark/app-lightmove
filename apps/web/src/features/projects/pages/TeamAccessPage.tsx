@@ -27,6 +27,7 @@ import {
   type ProjectTeamSortField,
   type ProjectTeamTableMeta,
 } from "../lib/projectTeamColumns";
+import { positionsWording } from "../wording";
 
 const PROJECT_TEAM_LAYOUT_COLUMNS = layoutColumnsOf(projectTeamColumns);
 
@@ -87,7 +88,7 @@ export function TeamAccessPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: projectsApi.PROJECTS_KEY });
       setPendingDetach(null);
-      toast("Contact removed from this mandate");
+      toast(positionsWording.text("teamAccessPage.contactRemovedFromThisMandateToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -118,8 +119,8 @@ export function TeamAccessPage() {
       await refresh(member);
       toast(
         role === "LEAD"
-          ? `${member.fullName} is now a lead on this position`
-          : `${member.fullName} is now a researcher`,
+          ? positionsWording.text("teamAccessPage.isNowALeadOnToast", { fullName: member.fullName })
+          : positionsWording.text("teamAccessPage.isNowAResearcherToast", { fullName: member.fullName }),
       );
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -130,7 +131,7 @@ export function TeamAccessPage() {
     onSuccess: async (_project, member) => {
       setPendingRemoval(null);
       await refresh(member);
-      toast(`${member.fullName} removed from this position`);
+      toast(positionsWording.text("teamAccessPage.removedFromThisPositionToast", { fullName: member.fullName }));
       // Removing your own seat can take the mandate with it — a non-lead loses WORK_VIEW entirely.
       if (member.userId === user?.id) navigate("/projects");
     },
@@ -159,9 +160,9 @@ export function TeamAccessPage() {
       <div className="animate-fade-up">
         <PageHeader
           title="Team & access"
-          subtitle={`Who works this mandate and what they can do · ${staff.length} member${
-            staff.length === 1 ? "" : "s"
-          }`}
+          subtitle={staff.length === 1
+            ? positionsWording.text("teamAccessPage.whoWorksThisMandateOneMember", { count: staff.length })
+            : positionsWording.text("teamAccessPage.whoWorksThisMandateMembers", { count: staff.length })}
           action={
             canManage && (
               <button
@@ -201,8 +202,7 @@ export function TeamAccessPage() {
         </div>
 
         <p className="mt-3 font-mono text-[11.5px] text-u-text3">
-          A mandate always keeps at least one lead. Leads add members, set their role and decide who on
-          the client side may read it.
+          {positionsWording.text("teamAccessPage.aMandateAlwaysKeepsAt")}
         </p>
 
         <div className="mb-3.5 mt-8 flex items-start gap-4">
@@ -244,7 +244,7 @@ export function TeamAccessPage() {
           ))}
 
           <div className="px-4 py-[11px] font-mono text-[11px] text-u-text3">
-            Invited contacts join automatically once they accept — no action needed on your side.
+            {positionsWording.text("teamAccessPage.invitedContactsJoinAutomaticallyOnce")}
           </div>
         </div>
       </div>
@@ -268,10 +268,12 @@ export function TeamAccessPage() {
       >
         {pendingRemoval?.userId === user?.id ? (
           <p>
-            <strong className="font-semibold text-u-text">You'll lose access to this position immediately.</strong>
+            <strong className="font-semibold text-u-text">
+              {positionsWording.text("teamAccessPage.youllLoseAccessToThis")}
+            </strong>
           </p>
         ) : (
-          <p>They'll lose access to this position.</p>
+          <p>{positionsWording.text("teamAccessPage.theyllLoseAccessToThis")}</p>
         )}
       </ConfirmDialog>
       <ConfirmDialog
@@ -282,7 +284,7 @@ export function TeamAccessPage() {
         onConfirm={() => pendingDetach && detach.mutate(pendingDetach.representativeId)}
         onClose={() => setPendingDetach(null)}
       >
-        <p>They'll no longer be able to read this position.</p>
+        <p>{positionsWording.text("teamAccessPage.theyllNoLongerBeAble")}</p>
       </ConfirmDialog>
       {addContactOpen && (
         <AddClientContactModal
@@ -307,8 +309,8 @@ function PermissionBanner({ canManage }: { canManage: boolean }) {
       <Icon d={canManage ? ICONS.info : ICONS.lock} size={15} className="shrink-0" />
       <span>
         {canManage
-          ? "You're a lead on this mandate — you can add members and change their roles."
-          : "You have view-only access to team roles. Ask a project lead to make changes."}
+          ? positionsWording.text("teamAccessPage.youreALeadOnThis")
+          : positionsWording.text("teamAccessPage.youHaveViewOnlyAccess")}
       </span>
     </div>
   );

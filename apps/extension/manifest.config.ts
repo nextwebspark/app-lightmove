@@ -35,6 +35,9 @@ export function buildManifest(workspaceOrigin: string) {
     key: PINNED_PUBLIC_KEY,
     // The store listing and chrome://extensions link here: what Capture reads and where it goes (#929).
     homepage_url: CAPTURE_PRIVACY_URL,
+    // sidePanel.setPanelBehavior, which opens the panel from the toolbar, landed in Chrome 116; an older
+    // browser would install an icon whose click does nothing.
+    minimum_chrome_version: "116",
 
     // Every permission below is here for one named feature. An unexplained permission is a review
     // failure and a Web Store rejection.
@@ -45,10 +48,6 @@ export function buildManifest(workspaceOrigin: string) {
       "scripting",
       // The capture surface is a side panel, which stays open while the consultant reads the page.
       "sidePanel",
-      // The address of the tab the panel is looking at — which page it is, never its content. A panel
-      // outlives the toolbar gesture, and without this the URL reads as undefined on every tab the
-      // gesture did not cover, so the read is refused before it can even ask.
-      "tabs",
       // Hosts the page that watches the browser's light/dark setting, which a service worker cannot
       // read, so the toolbar icon can switch between black and white ink. See toolbarIcon.ts.
       "offscreen",
@@ -57,7 +56,8 @@ export function buildManifest(workspaceOrigin: string) {
     // The workspace, and LinkedIn — the one site this plugin reads, standing so the panel keeps
     // working as the consultant moves between profiles with no grant prompt per tab. Every other
     // site gets the LinkedIn-only message instead of a read: no activeTab, no optional hosts, no
-    // content scripts, and nothing close to an <all_urls> licence.
+    // content scripts, and nothing close to an <all_urls> licence. These two hosts are also what lets
+    // the worker read a tab's URL, so there is no `tabs` permission and its browsing-history warning.
     host_permissions: [`${workspaceOrigin}/*`, "*://*.linkedin.com/*"],
 
     // No default_popup: the click opens the side panel instead, wired in the service worker.

@@ -10,6 +10,7 @@ import { statusStyle } from "../lib/pipelineStatus";
 import { usePoolLookups } from "../lib/usePoolLookups";
 import { PersonAvatar } from "./pool/PersonAvatar";
 import { TagPill } from "./pool/TagPill";
+import { candidatesWording } from "../wording";
 
 /**
  * Asked when a hand-typed add names someone the workspace already holds at that employer by name alone.
@@ -84,7 +85,7 @@ export function PossibleDuplicateDialog({
         )}
       </div>
       <p className="mt-3 font-mono text-[11.5px] text-u-text3">
-        A matching LinkedIn URL or email is never asked about — that person is simply added here.
+        {candidatesWording.text("possibleDuplicateDialog.aMatchingLinkedinUrlOr")}
       </p>
     </Modal>
   );

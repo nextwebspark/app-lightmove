@@ -1957,6 +1957,17 @@ describe("CandidateDrawer", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("opens Add to position from behind More actions, once their record is read", async () => {
+    renderDrawer({ candidate: yasmin, company: null });
+    await waitFor(() => expect(poolApi.getPerson).toHaveBeenCalledWith("person-1", expect.anything()));
+
+    const footer = screen.getByRole("contentinfo");
+    await userEvent.click(within(footer).getByRole("button", { name: "More actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Add to position" }));
+
+    expect(await screen.findByRole("dialog", { name: "Add Yasmin El-Sayed to a position" })).toBeInTheDocument();
+  });
+
   it("offers what the profile lacks as one line of additions instead of empty sections", async () => {
     renderDrawer({ candidate: { ...yasmin, career: [], languages: [] }, company: null });
 

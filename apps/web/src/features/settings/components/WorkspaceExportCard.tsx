@@ -9,6 +9,7 @@ import * as dataRetentionApi from "../api/dataRetentionApi";
 import type { WorkspaceExport } from "../api/dataRetentionApi";
 import { dayOf, expiresInPhrase, exportSizeLabel, momentOf } from "../lib/dataRetention";
 import { SettingsCard } from "./SettingsCard";
+import { settingsWording } from "../wording";
 
 /** While an export builds the card asks again on its own; the build is minutes, not seconds. */
 const BUILDING_POLL_MS = 5_000;
@@ -33,7 +34,7 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
     onSuccess: (started) => {
       queryClient.setQueryData(dataRetentionApi.WORKSPACE_EXPORT_KEY, started);
       void queryClient.invalidateQueries({ queryKey: dataRetentionApi.WORKSPACE_EXPORT_KEY });
-      toast("Export started — we'll email you when it's ready");
+      toast(settingsWording.text("workspaceExportCard.exportStartedWellEmailYouToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -56,7 +57,7 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
   return (
     <SettingsCard
       title="Export workspace data"
-      description={`One zip of everything in ${workspaceName}. We email you when it's ready.`}
+      description={settingsWording.text("workspaceExportCard.oneZipOfEverythingIn", { workspaceName })}
       learnMoreHref={dataRetentionDocsUrl("export-workspace-data")}
       headerAction={
         current?.status !== "READY" && (
@@ -116,11 +117,15 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
         </div>
       ) : current?.status === "FAILED" ? (
         <p className="mt-3.5 font-mono text-meta text-u-offlimits">
-          The export started {dayOf(current.requestedAt)} could not be built. Start it again.
+          {settingsWording.text("workspaceExportCard.theExportStartedCouldNot", {
+            day: dayOf(current.requestedAt),
+          })}
         </p>
       ) : current?.status === "EXPIRED" && current.expiresAt ? (
         <p className="mt-3.5 font-mono text-meta text-u-text3">
-          The last export expired on {dayOf(current.expiresAt)} and was deleted.
+          {settingsWording.text("workspaceExportCard.theLastExportExpiredOn", {
+            day: dayOf(current.expiresAt),
+          })}
         </p>
       ) : null}
     </SettingsCard>

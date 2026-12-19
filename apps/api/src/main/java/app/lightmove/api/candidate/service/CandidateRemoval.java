@@ -4,6 +4,7 @@ import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.CandidateUnmapped;
 import app.lightmove.api.candidate.repository.CandidateRepository;
+import app.lightmove.api.core.audit.constant.CandidateRemovalReason;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import java.util.UUID;
@@ -38,6 +39,14 @@ class CandidateRemoval {
         unmap(candidate, removedBy);
         recordRemoved(audit.event(ProjectEventType.CANDIDATE_REMOVED).actor(removedBy).workspace(workspaceId)
                 .target(AuditService.PROJECT_TARGET, candidate.getProjectId()), candidate);
+    }
+
+    /** Someone a door filed under an address whose research named a suppressed profile: no actor, the rule named. */
+    void unmapRefiledSuppressed(Candidate candidate) {
+        unmap(candidate, null);
+        recordRemoved(audit.event(ProjectEventType.CANDIDATE_REMOVED).workspace(candidate.getPerson().getWorkspaceId())
+                .target(AuditService.PROJECT_TARGET, candidate.getProjectId())
+                .detail("reason", CandidateRemovalReason.SUPPRESSED_PROFILE.value()), candidate);
     }
 
     static void recordRemoved(AuditService.Builder event, Candidate candidate) {

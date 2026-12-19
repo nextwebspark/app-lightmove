@@ -4,6 +4,7 @@ import { cn } from "../../../lib/cn";
 import { messageFor } from "../../../lib/errorCodes";
 import type { ConversationList, ConversationRow, ConversationScope, ConversationView } from "../api/conversationApi";
 import { QUEUE_GROUPS, queueTimeOf, TONE_DOT, toneOfGroup } from "../lib/conversationVocabulary";
+import { outreachWording } from "../wording";
 
 const SCOPES = [
   { value: "team", label: "Team" },
@@ -103,7 +104,9 @@ export function ConversationListPane({
           <QueueRows rows={rows} selectedCandidateId={selectedCandidateId} onSelect={onSelect} />
         )}
         {list.data?.truncated && (
-          <p className="px-4 py-3 text-meta text-u-text3">Only the first 500 are listed. Search to narrow them.</p>
+          <p className="px-4 py-3 text-meta text-u-text3">
+            {outreachWording.text("conversationListPane.onlyTheFirstFiveHundredAreListed")}
+          </p>
         )}
       </div>
     </section>
@@ -182,15 +185,15 @@ function countOf(view: ConversationView, data: ConversationList | undefined): nu
 }
 
 function emptyLineOf(view: ConversationView, query: string): string {
-  if (query.trim()) return "No matches.";
+  if (query.trim()) return outreachWording.text("conversationListPane.noMatches");
   switch (view) {
     case "all":
-      return "No conversations yet.";
+      return outreachWording.text("conversationListPane.noConversationsYet");
     case "needs":
-      return "Nothing to do.";
+      return outreachWording.text("conversationListPane.nothingToDo");
     case "scheduled":
-      return "Nothing scheduled.";
+      return outreachWording.text("conversationListPane.nothingScheduled");
     case "sent":
-      return "Nothing sent yet.";
+      return outreachWording.text("conversationListPane.nothingSentYet");
   }
 }

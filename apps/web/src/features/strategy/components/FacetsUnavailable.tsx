@@ -1,3 +1,4 @@
+import { strategyWording } from "../wording";
 /**
  * What an accordion shows when `/companies/facets` was refused rather than merely slow.
  *
@@ -8,7 +9,7 @@
 export function FacetsUnavailable() {
   return (
     <p className="font-sans text-[12px] leading-relaxed text-u-text3">
-      These counts are not available to you. The results beside this rail are unaffected.
+      {strategyWording.text("facetsUnavailable.theseCountsAreNotAvailable")}
     </p>
   );
 }

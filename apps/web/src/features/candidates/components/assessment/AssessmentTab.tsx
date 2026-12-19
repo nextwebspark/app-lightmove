@@ -24,6 +24,7 @@ import { AssessmentReviewDialog } from "./AssessmentReviewDialog";
 import { PANEL_LOOK, reportSectionsOf } from "./assessmentVocabulary";
 import { ScoreStepper } from "./ScoreStepper";
 import { SourceList } from "./SourceList";
+import { candidatesWording } from "../../wording";
 
 type AssessmentView = "scores" | "report";
 
@@ -85,10 +86,7 @@ export function AssessmentTab({
     return (
       <div className="flex flex-col items-start gap-2 py-6">
         <p className="text-body font-semibold text-u-text">Nothing to score against yet</p>
-        <p className="text-note text-u-text3">
-          The brief has no competencies. Add them in the position's Assessment Criteria step, and they arrive
-          here weighted and ready to score.
-        </p>
+        <p className="text-note text-u-text3">{candidatesWording.text("assessmentTab.theBriefHasNoCompetencies")}</p>
         <Link
           to={`/projects/${projectId}?step=assessment`}
           className="mt-1 inline-flex items-center gap-1 text-note font-semibold text-u-accent hover:underline"
@@ -106,15 +104,13 @@ export function AssessmentTab({
     <div className="pb-4">
       {editor.stale && (
         <Banner tone="danger">
-          <span className="flex-1">
-            Someone saved this assessment after you opened it — a teammate, or the AI. Your changes are still here.
-          </span>
+          <span className="flex-1">{candidatesWording.text("assessmentTab.someoneSavedThisAssessmentAfter")}</span>
           <BannerButton onClick={() => void editor.reload()}>Reload, keeping mine</BannerButton>
         </Banner>
       )}
       {editor.restored && editor.isDirty && !editor.stale && (
         <Banner tone="info">
-          <span className="flex-1">Your unsaved changes from earlier are back.</span>
+          <span className="flex-1">{candidatesWording.text("assessmentTab.yourUnsavedChangesFromEarlier")}</span>
           <BannerButton onClick={editor.discard}>Discard</BannerButton>
         </Banner>
       )}
@@ -124,7 +120,7 @@ export function AssessmentTab({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <span id={AI_LINE_ID} className="text-meta text-u-text3">
           {isDraftingOff
-            ? "AI-drafted assessments are off for this workspace — an admin can turn them on in Settings"
+            ? candidatesWording.text("assessmentTab.aiDraftedAssessmentsAreOff")
             : aiLineOf(editor, scorecard.aiDraftedAt)}
         </span>
         {!isDraftingOff && (
@@ -172,7 +168,10 @@ export function AssessmentTab({
         <>
           <div className="mt-3 flex items-center justify-between gap-3 border-y border-u-border py-2">
             <span className="text-meta text-u-text3">
-              Scores out of 10 · {tally.scoredCount} / {tally.criteriaCount} criteria scored
+              {candidatesWording.text("assessmentTab.scoresOutOfTenCriteriaScored", {
+                scoredCount: tally.scoredCount,
+                criteriaCount: tally.criteriaCount,
+              })}
             </span>
             <span aria-hidden="true" className="flex gap-1">
               {tally.panels.flatMap((panel) =>
@@ -195,7 +194,9 @@ export function AssessmentTab({
             ))}
           {scorecard.retired.length > 0 && <RetiredScores criteria={scorecard.retired} editor={editor} />}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-            <span className="text-note text-u-text2">Ready to capture your written assessment?</span>
+            <span className="text-note text-u-text2">
+              {candidatesWording.text("assessmentTab.readyToCaptureYourWritten")}
+            </span>
             <button
               type="button"
               onClick={() => setView("report")}
@@ -210,7 +211,9 @@ export function AssessmentTab({
         <ReportSections editor={editor} />
       )}
       <AiDecisionsLog editor={editor} scorecard={scorecard} />
-      <p className="pt-1 text-meta text-u-text3">Your team sees this assessment; client contacts never do.</p>
+      <p className="pt-1 text-meta text-u-text3">
+        {candidatesWording.text("assessmentTab.yourTeamSeesThisAssessment")}
+      </p>
     </div>
   );
 }
@@ -332,7 +335,9 @@ function CriterionRow({
             />
           </label>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-meta text-u-text3">Missing evidence is an open question, not a low score.</span>
+            <span className="text-meta text-u-text3">
+              {candidatesWording.text("assessmentTab.missingEvidenceIsAnOpen")}
+            </span>
             {score !== null && (
               <button
                 type="button"
@@ -380,8 +385,9 @@ function ReviewBanner({ editor }: { editor: ScorecardEditor }) {
 function InsufficientEvidence({ verb }: { verb: "score" | "draft" }) {
   return (
     <p className="ps-8 pe-3 pb-2.5 text-meta text-u-text3">
-      Insufficient evidence — add a note or log a call to {verb} this. Uncava does not score behaviour from a career
-      history.
+      {verb === "score"
+        ? candidatesWording.text("assessmentTab.insufficientEvidenceToScore")
+        : candidatesWording.text("assessmentTab.insufficientEvidenceToDraft")}
     </p>
   );
 }
@@ -582,7 +588,7 @@ function ReportSections({ editor }: { editor: ScorecardEditor }) {
         );
       })}
       <p className="pt-2 text-meta text-u-text3">
-        Missing evidence is an open question, not an automatic negative assessment.
+        {candidatesWording.text("assessmentTab.missingEvidenceIsAnOpenQuestion")}
       </p>
     </div>
   );
@@ -664,11 +670,15 @@ function AiDecisionsLog({ editor, scorecard }: { editor: ScorecardEditor; scorec
             </div>
           ))}
           {lines.length === 0 && (
-            <span className="py-1.5 text-meta text-u-text3">No AI draft kept, changed or cleared yet.</span>
+            <span className="py-1.5 text-meta text-u-text3">
+              {candidatesWording.text("assessmentTab.noAiDraftKeptChanged")}
+            </span>
           )}
         </div>
       )}
-      <span className="ps-5 text-eyebrow text-u-text3">Only your team sees this log.</span>
+      <span className="ps-5 text-eyebrow text-u-text3">
+        {candidatesWording.text("assessmentTab.onlyYourTeamSeesThis")}
+      </span>
     </section>
   );
 }
@@ -734,15 +744,17 @@ function BannerButton({ onClick, children }: { onClick: () => void; children: Re
 
 /** Says what the button will do — or, while it cannot, why — so the reason is read, not only hovered. */
 function aiLineOf(editor: ScorecardEditor, aiDraftedAt: string | null): string {
-  if (editor.isAssessing) return "The AI is reading the profile, notes, calls and documents…";
-  if (editor.isDirty) return "Save or discard your changes before the AI drafts";
+  if (editor.isAssessing) return candidatesWording.text("assessmentTab.theAiIsReadingThe");
+  if (editor.isDirty) return candidatesWording.text("assessmentTab.saveOrDiscardYourChanges");
   if (editor.aiDrafting === "nothing_left") {
-    return "Every score and section is your team's — nothing is left for the AI to draft";
+    return candidatesWording.text("assessmentTab.everyScoreAndSectionIs");
   }
   if (editor.aiDrafting === "nothing_new") {
-    return `Nothing new since the AI drafted ${formatInstantDate(aiDraftedAt)} — add a note, log a call or upload a document, and it can draft again`;
+    return candidatesWording.text("assessmentTab.nothingNewSinceTheAi", {
+      draftedAt: formatInstantDate(aiDraftedAt),
+    });
   }
   return aiDraftedAt
-    ? `AI drafted ${formatInstantDate(aiDraftedAt)} · it never changes a score or section you wrote. You review each one.`
-    : "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You review each one.";
+    ? candidatesWording.text("assessmentTab.aiDraftedItNeverChanges", { draftedAt: formatInstantDate(aiDraftedAt) })
+    : candidatesWording.text("assessmentTab.theAiDraftsTechnicalScores");
 }

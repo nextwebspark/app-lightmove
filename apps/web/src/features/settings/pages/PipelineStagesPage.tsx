@@ -17,6 +17,7 @@ import { ExitReasonsCard } from "../components/ExitReasonsCard";
 import { AUTOMATION_CARD_ID, StatusAutomationCard } from "../components/StatusAutomationCard";
 import { inOrderOf, PIPELINE_NAME_LIMIT } from "../lib/pipelineStageRows";
 import { usePipelineReorder } from "../lib/usePipelineReorder";
+import { settingsWording } from "../wording";
 
 /** A stage folds as it is picked up, so its neighbours are measured again while it moves. */
 const STAGE_MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
@@ -71,7 +72,7 @@ export function PipelineStagesPage() {
         const added = liveStages(catalog).find((stage) => stage.label.toLowerCase() === label.toLowerCase());
         if (added) setOpenIds((current) => new Set([...current, added.id]));
         setNewStage("");
-        toast("Stage added to every position");
+        toast(settingsWording.text("pipelineStagesPage.stageAddedToEveryPositionToast"));
       },
       onError: (error) => toast.error(messageFor(error)),
     });
@@ -81,7 +82,7 @@ export function PipelineStagesPage() {
     <>
       <PageHeader
         title="Pipeline stages"
-        subtitle="Stages are the columns of a position's pipeline; every status belongs to one stage. A candidate holds a status, and moves between stages by changing it. A retired status stays on the candidates who hold it but is never offered again."
+        subtitle={settingsWording.text("pipelineStagesPage.stagesAreTheColumnsOf")}
       />
       {!isAdmin && (
         <p className="-mt-2 mb-4 inline-flex items-center gap-2 rounded-u-control border border-u-border bg-u-raised px-2.5 py-1.5 font-mono text-meta text-u-text2">
@@ -97,8 +98,8 @@ export function PipelineStagesPage() {
         >
           <Icon d={ICONS.warning} size={13} className="text-u-signal" />
           {pausedAutomations === 1
-            ? "An automation is paused: the status it moves people to was retired."
-            : `${pausedAutomations} automations are paused: the statuses they move people to were retired.`}
+            ? settingsWording.text("pipelineStagesPage.anAutomationIsPausedThe")
+            : settingsWording.text("pipelineStagesPage.automationsArePausedTheStatuses", { pausedAutomations })}
           <a href={`#${AUTOMATION_CARD_ID}`} className="font-medium text-u-accent hover:underline">
             Choose another status
           </a>
@@ -112,7 +113,9 @@ export function PipelineStagesPage() {
       ) : (
         <>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-meta text-u-text3">Open a stage to see its statuses.</p>
+            <p className="font-mono text-meta text-u-text3">
+              {settingsWording.text("pipelineStagesPage.openAStageToSee")}
+            </p>
             <Button
               variant="ghost"
               size="xs"
@@ -163,10 +166,7 @@ export function PipelineStagesPage() {
             </Button>
           </form>
           <p className="mt-3 max-w-[620px] font-mono text-meta text-u-text3">
-            A new stage goes in last. A rename or a new colour reaches every position at once.
-            Dropping a candidate on a stage&apos;s column gives them its default status, which is always in process.
-            A status marked Out of process sends whoever holds it to the board&apos;s Out of process band, under
-            its own stage, and nobody there is approached again.
+            {settingsWording.text("pipelineStagesPage.aNewStageGoesIn")}
           </p>
         </>
       )}
