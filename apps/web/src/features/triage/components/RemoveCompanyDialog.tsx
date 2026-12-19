@@ -1,6 +1,7 @@
 import { Button, Modal } from "../../../components/ui";
 import type { TriageCompany } from "../api/types";
 import { DECLINE_OFFERED } from "../lib/triageStages";
+import { companiesWording } from "../wording";
 
 /**
  * Confirms removing a company from the mandate. The copy says this deletes a decision, not the company, that a
@@ -26,8 +27,9 @@ export function RemoveCompanyDialog({
   return (
     <Modal open onClose={onCancel} title={`Remove ${company.companyName}?`}>
       <p className="text-[13px]/[1.6] text-u-text2">
-        This removes {company.companyName} from this mandate — the stage it reached and your team's notes on
-        it go with it.
+        {companiesWording.text("removeCompanyDialog.thisRemovesFromThisMandate", {
+          companyName: company.companyName,
+        })}
       </p>
       {!!executiveCount && (
         <p className="mt-2.5 text-[13px]/[1.6] text-u-text2">
@@ -39,12 +41,12 @@ export function RemoveCompanyDialog({
         </p>
       )}
       <p className="mt-2.5 text-[13px]/[1.6] text-u-text2">
-        The company itself is not deleted. It stays in the market, findable on Strategy, and untouched
-        for every other mandate.
+        {companiesWording.text("removeCompanyDialog.theCompanyItselfIsNot")}
       </p>
       <p className="mt-2.5 text-[13px]/[1.6] text-u-text3">
-        Removing is not remembered, so a later bulk add from Strategy could bring it back.
-        {DECLINE_OFFERED && " To keep it out, decline it instead."}
+        {DECLINE_OFFERED
+          ? companiesWording.text("removeCompanyDialog.removingIsNotRememberedDecline")
+          : companiesWording.text("removeCompanyDialog.removingIsNotRemembered")}
       </p>
 
       <div className="mt-5 flex justify-end gap-2">

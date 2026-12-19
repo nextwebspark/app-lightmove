@@ -5,6 +5,7 @@ import { cn } from "../../../lib/cn";
 import { messageFor, messageForCode } from "../../../lib/errorCodes";
 import * as zoomApi from "../api/zoomApi";
 import { connectMailboxInPopup } from "../lib/mailboxPopup";
+import { outreachWording } from "../wording";
 
 /**
  * The consultant's own Zoom account, on the Outreach page and in the drawer's Meetings section: Connect Zoom,
@@ -26,7 +27,7 @@ export function ZoomConnectControl({ className }: { className?: string }) {
   const disconnect = useMutation({
     mutationFn: zoomApi.disconnectZoom,
     onSuccess: () => {
-      toast("Zoom disconnected.");
+      toast(outreachWording.text("zoomConnectControl.zoomDisconnectedToast"));
       refresh();
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -39,7 +40,7 @@ export function ZoomConnectControl({ className }: { className?: string }) {
     abandonConnect.current = connectMailboxInPopup(async () => (await zoomApi.startZoomConnect()).authorizationUrl, {
       onConnected: () => {
         finish();
-        toast("Zoom connected.");
+        toast(outreachWording.text("zoomConnectControl.zoomConnectedToast"));
         refresh();
       },
       onError: (code) => {
@@ -76,7 +77,9 @@ export function ZoomConnectControl({ className }: { className?: string }) {
   const isWithdrawn = zoom.data.status === "ERROR";
   return (
     <div className={cn("flex items-center gap-2 text-[12px]", className)}>
-      {isWithdrawn && <span className="text-u-offlimits">Zoom needs reconnecting.</span>}
+      {isWithdrawn && <span className="text-u-offlimits">
+        {outreachWording.text("zoomConnectControl.zoomNeedsReconnecting")}
+      </span>}
       <Button variant="secondary" className="px-[11px] py-[5px] text-[12px]" loading={isConnecting} onClick={handleConnect}>
         {isWithdrawn ? "Reconnect Zoom" : "Connect Zoom"}
       </Button>

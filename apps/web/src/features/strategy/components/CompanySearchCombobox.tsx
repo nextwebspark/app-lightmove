@@ -4,6 +4,7 @@ import * as companiesApi from "../api/companiesApi";
 import type { CompanySuggestion } from "../api/types";
 import { CompanyLogo } from "../../../components/ui/CompanyLogo";
 import { useComboboxList, useDebouncedValue } from "../../../lib/useComboboxList";
+import { strategyWording } from "../wording";
 
 /**
  * The company picker over the universe — the off-limits list and the client registry both use it.
@@ -104,9 +105,7 @@ export function CompanySearchCombobox({
         <div
           aria-live="polite"
           className="absolute z-10 mt-1 w-full rounded-[10px] border border-u-border-strong bg-u-surface px-3 py-2 font-mono text-[12px] text-u-text3 shadow-u-e3"
-        >
-          No companies found.
-        </div>
+        >{strategyWording.text("companySearchCombobox.noCompaniesFound")}</div>
       )}
     </div>
   );

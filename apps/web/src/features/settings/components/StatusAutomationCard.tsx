@@ -11,6 +11,7 @@ import type {
   StatusAutomationTrigger,
 } from "../../workspace/api/types";
 import { AUTOMATION_TRIGGERS, statusById, useStatusAutomations } from "../../workspace/lib/statusAutomation";
+import { settingsWording } from "../wording";
 
 export const AUTOMATION_CARD_ID = "pipeline-automations";
 
@@ -29,7 +30,7 @@ export function StatusAutomationCard({ catalog, isAdmin }: { catalog: PipelineCa
       pipelineApi.updateStatusAutomation(trigger, change),
     onSuccess: (next) => {
       queryClient.setQueryData(pipelineApi.STATUS_AUTOMATIONS_KEY, next);
-      toast("Saved for the whole workspace");
+      toast(settingsWording.text("statusAutomationCard.savedForTheWholeWorkspaceToast"));
     },
     onError: (error) => {
       toast.error(messageFor(error));
@@ -55,9 +56,7 @@ export function StatusAutomationCard({ catalog, isAdmin }: { catalog: PipelineCa
         )}
       </div>
       <p className="mt-0.5 max-w-[620px] font-mono text-meta text-u-text3">
-        When outreach moves on, Uncava moves the candidate to the status you choose, on every position. Only ever
-        forward, and never from a status out of process: someone a consultant already moved further, or ruled
-        out, keeps their place.
+        {settingsWording.text("statusAutomationCard.whenOutreachMovesOnUncava")}
       </p>
       {automations.isError ? (
         <p className="mt-3 text-note text-u-text3">{messageFor(automations.error)}</p>

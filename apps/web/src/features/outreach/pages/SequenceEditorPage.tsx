@@ -50,6 +50,7 @@ import {
   stepHasText,
   templateRefusalOf,
 } from "../../emailtemplates/lib/stepTemplates";
+import { outreachWording } from "../wording";
 
 const NEW_SEQUENCE = "new";
 const MAX_STEPS = 3;
@@ -132,9 +133,7 @@ export function SequenceEditorPage() {
           </>
         }
       >
-        <p className="text-body text-u-text2">
-          Your changes to this sequence haven't been saved. If you leave now, they will be lost.
-        </p>
+        <p className="text-body text-u-text2">{outreachWording.text("sequenceEditorPage.yourChangesToThisSequence")}</p>
       </Modal>
       <OutreachHeader
         projectId={project.id}
@@ -225,8 +224,8 @@ function SequenceEditor({
       });
       toast(
         saved && saved.enrolledCount > 0
-          ? "Sequence saved. People already in it get the new wording from their next step."
-          : "Sequence saved.",
+          ? outreachWording.text("sequenceEditorPage.sequenceSavedPeopleAlreadyInToast")
+          : outreachWording.text("sequenceEditorPage.sequenceSavedToast"),
       );
       if (!saved)
         navigate(`/projects/${projectId}/outreach/sequences/${written.id}`, {
@@ -240,7 +239,7 @@ function SequenceEditor({
     mutationFn: () => sequenceApi.deleteSequence(projectId, saved!.id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: sequenceApi.SEQUENCES_KEY(projectId) });
-      toast("Sequence deleted.");
+      toast(outreachWording.text("sequenceEditorPage.sequenceDeletedToast"));
       navigate(sequencesPath);
     },
     onError: (error) => {
@@ -284,7 +283,10 @@ function SequenceEditor({
   const copyTemplate = (index: number, template: EmailTemplate) => {
     changeStep(index, stepFromTemplate(template, steps[index], index === 0));
     setChoosingTemplate(null);
-    toast(`Step ${index + 1} now reads “${template.name}”. Save the sequence to keep it.`);
+    toast(outreachWording.text("sequenceEditorPage.stepNowReadsSaveTheToast", {
+      step: index + 1,
+      name: template.name,
+    }));
   };
 
   const pickTemplate = (index: number, template: EmailTemplate) =>
@@ -424,7 +426,9 @@ function SequenceEditor({
                 >
                   <span className="min-w-60 flex-1">
                     <span className="block text-note font-medium text-u-text">
-                      Replace this step's text with “{choosingTemplate.template.name}”?
+                      {outreachWording.text("sequenceEditorPage.replaceThisStepsTextWith", {
+                        name: choosingTemplate.template.name,
+                      })}
                     </span>
                     <span className="mt-0.5 block text-meta text-u-text2">
                       What this step says now is replaced
@@ -530,8 +534,8 @@ function SequenceEditor({
               ＋ Add step
             </button>
             {isLive
-              ? "People are on this sequence, so its steps are fixed. Their wording and timing can still change."
-              : "Three emails catch nearly every reply a sequence will get."}
+              ? outreachWording.text("sequenceEditorPage.peopleAreOnThisSequence")
+              : outreachWording.text("sequenceEditorPage.threeEmailsCatchNearlyEvery")}
           </div>
 
           <SendingScheduleCard
@@ -555,7 +559,9 @@ function SequenceEditor({
         <SaveAsTemplateDialog
           open
           title="Save step as template"
-          subtitle={`Saves this step's ${savingStep === 0 && steps[0].subject?.trim() ? "subject and " : ""}words, variables kept, as one of your email templates. It is a copy: editing the template later changes no step.`}
+          subtitle={savingStep === 0 && steps[0].subject?.trim()
+            ? outreachWording.text("sequenceEditorPage.savesThisStepsSubjectAnd")
+            : outreachWording.text("sequenceEditorPage.savesThisStepsWordsVariables")}
           refusal={templateRefusalOf(steps[savingStep])}
           subject={savingStep === 0 ? (steps[0].subject ?? null) : null}
           buildBody={async () => {
@@ -581,8 +587,9 @@ function SequenceEditor({
         }
       >
         <p className="text-[13px] text-u-text2">
-          {saved?.name} goes for good. A sequence anyone has been put on stays, since it is the record of their
-          approach.
+          {outreachWording.text("sequenceEditorPage.goesForGoodASequence", {
+            name: saved?.name ?? "",
+          })}
         </p>
       </Modal>
     </div>
@@ -690,17 +697,17 @@ function SendingScheduleCard({
       </div>
       {schedule.days.length === 0 && (
         <p role="alert" className="mt-2 text-[12px] text-u-offlimits">
-          Choose at least one day to send on.
+          {outreachWording.text("sequenceEditorPage.chooseAtLeastOneDay")}
         </p>
       )}
       {schedule.windowStart >= schedule.windowEnd && (
         <p role="alert" className="mt-2 text-[12px] text-u-offlimits">
-          Sending has to stop after it starts.
+          {outreachWording.text("sequenceEditorPage.sendingHasToStopAfter")}
         </p>
       )}
       {hasStepOutsideWindow && (
         <p role="alert" className="mt-2 text-[12px] text-u-offlimits">
-          A follow-up's time is outside these hours. Change its time or the hours.
+          {outreachWording.text("sequenceEditorPage.aFollowUpsTimeIs")}
         </p>
       )}
     </div>
@@ -713,12 +720,9 @@ function SequenceRules() {
       <div className="mb-2 text-[13px] font-semibold">When it stops</div>
       <div className="grid grid-cols-[100px_1fr] gap-x-3 gap-y-1.5 text-[12.5px]/[1.5] text-u-text2 md:grid-cols-[120px_1fr]">
         <span className="text-u-text3">Daily cap</span>
-        <span>Each mailbox sends up to its daily cap. Anything over waits for the next window.</span>
+        <span>{outreachWording.text("sequenceEditorPage.eachMailboxSendsUpTo")}</span>
         <span className="text-u-text3">Stops when</span>
-        <span>
-          They reply, they book a call through your booking link (they also move to Engaged), an email bounces, they
-          are marked do not contact, they leave this position, or their status takes them out of process.
-        </span>
+        <span>{outreachWording.text("sequenceEditorPage.theyReplyTheyBookA")}</span>
       </div>
     </div>
   );
@@ -834,7 +838,7 @@ function SequencePreview({
         <SignatureUnderEmail choice={signature} />
         {signature.included && (
           <p className="mt-1 font-mono text-meta text-u-text3">
-            Your default signature, as Add to sequence adds it. You can choose another when you start.
+            {outreachWording.text("sequenceEditorPage.yourDefaultSignatureAsAdd")}
           </p>
         )}
         {selectedStep > 0 && (
@@ -848,9 +852,9 @@ function SequencePreview({
           <Icon d={ICONS.sparkle} size={14} />
         </span>
         <span>
-          The highlighted opener is drafted by AI for each person from their profile and this brief's role. It never
-          names the {vocabulary.unitLower} or any figure. You read and can rewrite every opener before the first email
-          goes.
+          {outreachWording.text("sequenceEditorPage.theHighlightedOpenerIsDrafted", {
+            unitLower: vocabulary.unitLower,
+          })}
         </span>
       </div>
     </div>

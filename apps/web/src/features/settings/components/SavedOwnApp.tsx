@@ -18,6 +18,7 @@ import { isoToday, replaceSecretSchema, type ReplaceSecretValues } from "../lib/
 import { CopyableValue, CopyButton } from "./CopyableValue";
 import { KeysRefusedAlert, RecallKeysNote, ScopeCodes } from "./OwnAppParts";
 import { SecretInput } from "./SecretInput";
+import { settingsWording } from "../wording";
 
 const MASK = "••••••••••••";
 
@@ -78,7 +79,9 @@ export function SavedOwnApp({
           {replacing ? (
             <>
               <dd className="min-w-0 flex-1 font-mono text-meta text-u-text3">
-                Replacing {masked}. It keeps working until you save.
+                {settingsWording.text("savedOwnApp.replacingItKeepsWorkingUntil", {
+                  masked: masked ?? "",
+                })}
               </dd>
               <dd className="basis-full">
                 <ReplaceSecretForm
@@ -96,7 +99,9 @@ export function SavedOwnApp({
                   {masked}
                 </span>
                 <span className="sr-only">
-                  {integration.secretHint ? `Saved secret ending ${integration.secretHint}` : "Saved secret"}
+                  {integration.secretHint ? settingsWording.text("savedOwnApp.savedSecretEnding", {
+                    secretHint: integration.secretHint,
+                  }) : settingsWording.text("savedOwnApp.savedSecret")}
                 </span>
                 {savedLine && <span className="mt-0.5 block font-mono text-meta text-u-text3">{savedLine}</span>}
               </dd>
@@ -204,14 +209,17 @@ function SecretExpiryNotice({ expiresOn, daysLeft }: { expiresOn: string; daysLe
     >
       <b className={cn("font-semibold", expired ? "text-u-offlimits" : "text-u-signal")}>
         {expired
-          ? `The client secret expired on ${formatDate(expiresOn)}.`
+          ? settingsWording.text("savedOwnApp.theClientSecretExpiredOn", { date: formatDate(expiresOn) })
           : daysLeft === 0
-            ? "The client secret expires today."
-            : `The client secret expires on ${formatDate(expiresOn)}, in ${dayCount(daysLeft)}.`}
+            ? settingsWording.text("savedOwnApp.theClientSecretExpiresToday")
+            : settingsWording.text("savedOwnApp.theClientSecretExpiresOn", {
+              date: formatDate(expiresOn),
+              dayCount: dayCount(daysLeft),
+            })}
       </b>{" "}
       {expired
-        ? "Mail, calendars and links through this app stop until a new secret is saved. Replace it below."
-        : "Add a new secret in Certificates & secrets, then Replace it below. The old one works until you do."}
+        ? settingsWording.text("savedOwnApp.mailCalendarsAndLinksThrough")
+        : settingsWording.text("savedOwnApp.addANewSecretIn")}
     </p>
   );
 }
@@ -225,8 +233,12 @@ function KeysCheck({ integration, copy }: { integration: WorkspaceIntegration; c
     onSuccess: (page, wasRefused) => {
       queryClient.setQueryData(integrationsApi.INTEGRATIONS_KEY, page);
       const refused = page.providers.find((provider) => provider.provider === integration.provider)?.keysRefusedWith;
-      if (!refused) toast(`${copy.short} accepted these keys`);
-      else toast(wasRefused ? `${copy.short} still refuses these keys` : `${copy.short} refused these keys`);
+      if (!refused) toast(settingsWording.text("savedOwnApp.acceptedTheseKeysToast", { short: copy.short }));
+      else toast(wasRefused ? settingsWording.text("savedOwnApp.stillRefusesTheseKeysToast", {
+        short: copy.short,
+      }) : settingsWording.text("savedOwnApp.refusedTheseKeysToast", {
+        short: copy.short,
+      }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -249,12 +261,19 @@ function KeysCheck({ integration, copy }: { integration: WorkspaceIntegration; c
       )}
       <span className="min-w-0 flex-1 text-note text-u-text2">
         {verify.isPending
-          ? `Checking these keys with ${copy.short}…`
+          ? settingsWording.text("savedOwnApp.checkingTheseKeysWith", { short: copy.short })
           : refusedWith
-            ? `${copy.short} refused these keys (${refusedWith}: the secret is wrong, or was deleted in ${copy.secretHome}). Replace it with a current one; until then mail and calendars through this app wait.`
+            ? settingsWording.text("savedOwnApp.refusedTheseKeysTheSecret", {
+              short: copy.short,
+              refusal: refusedWith,
+              secretHome: copy.secretHome,
+            })
             : checkedAt
-              ? `${copy.short} accepted these keys · checked ${formatTimeAgo(checkedAt)}`
-              : `These keys haven't been checked with ${copy.short} yet.`}
+              ? settingsWording.text("savedOwnApp.acceptedTheseKeysChecked", {
+                short: copy.short,
+                timeAgo: formatTimeAgo(checkedAt),
+              })
+              : settingsWording.text("savedOwnApp.theseKeysHaventBeenChecked", { short: copy.short })}
       </span>
       <button
         type="button"
@@ -316,7 +335,7 @@ function ReplaceSecretForm({
           <Field
             label="New secret expires"
             error={errors.secretExpiresOn?.message}
-            hint="A new secret has its own expiry. Entra allows 24 months at most."
+            hint={settingsWording.text("savedOwnApp.aNewSecretHasIts")}
           >
             <Controller
               control={control}
@@ -332,7 +351,7 @@ function ReplaceSecretForm({
         <KeysRefusedAlert
           short={copy.short}
           providerError={failure.refusedWith}
-          consequence="The saved secret is unchanged."
+          consequence={settingsWording.text("savedOwnApp.theSavedSecretIsUnchanged")}
         />
       )}
       <FormError message={failure && "message" in failure ? failure.message : null} />

@@ -22,6 +22,7 @@ import {
 } from "../lib/diversityStats";
 import { countriesOf, percent } from "../lib/figures";
 import { useCountUp } from "../lib/useCountUp";
+import { reportsWording } from "../wording";
 
 /**
  * Who is in the mapped pool, counted only from what the team recorded or confirmed (#1468): local-national status for
@@ -65,9 +66,9 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
           )}
           {nothingConfirmed ? (
             local.heldBack > 0 ? (
-              <>Too few executives have local-national status confirmed to report a localisation figure yet.</>
+              <>{reportsWording.text("diversitySection.tooFewExecutivesHaveLocalNational")}</>
             ) : (
-              <>Nobody&apos;s local-national status is confirmed yet, so there is no localisation figure to report.</>
+              <>{reportsWording.text("diversitySection.nobodysLocalNationalStatusIsConfirmed")}</>
             )
           ) : (
             <>
@@ -112,8 +113,8 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
           sub={
             gender.recorded === 0
               ? gender.heldBack > 0
-                ? `${gender.heldBack} recorded, held back so no one is identifiable`
-                : "no gender recorded yet"
+                ? reportsWording.text("diversitySection.recordedHeldBackSoNo", { heldBack: gender.heldBack })
+                : reportsWording.text("diversitySection.noGenderRecordedYet")
               : `${gender.female} of ${gender.recorded} recorded${heldBackNote(gender.heldBack)}`
           }
         />
@@ -189,8 +190,8 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
         {nothingConfirmed ? (
           <ChartEmpty>
             {local.heldBack > 0
-              ? "Too few executives have local-national status confirmed to show without singling someone out."
-              : "Nobody on this mandate has local-national status confirmed."}
+              ? reportsWording.text("diversitySection.tooFewExecutivesHaveLocal")
+              : reportsWording.text("diversitySection.nobodyOnThisMandateHas")}
           </ChartEmpty>
         ) : (
           <FeasibilityBody fit={fit} requirement={requirement} level={level} />
@@ -202,8 +203,8 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
         caption={
           nothingRecorded
             ? nationality.heldBack > 0
-              ? `${nationality.heldBack} recorded, held back so no one is identifiable`
-              : "no nationality recorded on this mandate yet"
+              ? reportsWording.text("diversitySection.recordedHeldBackSoNo", { heldBack: nationality.heldBack })
+              : reportsWording.text("diversitySection.noNationalityRecordedOnThis")
             : `citizenship by country, n=${nationality.total} with a nationality recorded`
         }
         note={
@@ -227,8 +228,8 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
         {nothingRecorded ? (
           <ChartEmpty>
             {nationality.heldBack > 0
-              ? "Too few nationalities are recorded to show without singling someone out."
-              : "Nobody on this mandate has a nationality recorded."}
+              ? reportsWording.text("diversitySection.tooFewNationalitiesAreRecorded")
+              : reportsWording.text("diversitySection.nobodyOnThisMandateHasA")}
           </ChartEmpty>
         ) : (
           <NationalityDonut rows={diversity.nationalities} total={nationality.total} largest={nationality.largest} />
@@ -240,9 +241,12 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
         caption={
           gender.recorded === 0
             ? gender.heldBack > 0
-              ? `${gender.heldBack} recorded, held back so no one is identifiable`
-              : "no gender recorded on this mandate yet"
-            : `${gender.femalePct}% female of ${gender.recorded} recorded · aggregate only, no individual identifiable`
+              ? reportsWording.text("diversitySection.recordedHeldBackSoNo", { heldBack: gender.heldBack })
+              : reportsWording.text("diversitySection.noGenderRecordedOnThis")
+            : reportsWording.text("diversitySection.femaleOfRecordedAggregateOnly", {
+              femalePct: gender.femalePct,
+              recorded: gender.recorded,
+            })
         }
         note={
           gender.recorded === 0 && gender.heldBack === 0 ? (
@@ -267,9 +271,9 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
         }
       >
         {gender.recorded === 0 && gender.heldBack === 0 ? (
-          <ChartEmpty>Nobody on this mandate has a gender recorded.</ChartEmpty>
+          <ChartEmpty>{reportsWording.text("diversitySection.nobodyOnThisMandateHasAGender")}</ChartEmpty>
         ) : gender.levels.length === 0 ? (
-          <ChartEmpty>Too few genders are recorded at any level to show without singling someone out.</ChartEmpty>
+          <ChartEmpty>{reportsWording.text("diversitySection.tooFewGendersAreRecorded")}</ChartEmpty>
         ) : (
           <GenderPyramid stats={gender} />
         )}
@@ -312,7 +316,9 @@ function FeasibilityBody({ fit, requirement, level }: { fit: Feasibility; requir
       ) : (
         <>
           <div className="mb-3 mt-5 text-xs text-u-text3">
-            {requirement} — where they sit by level · one square per executive
+            {reportsWording.text("diversitySection.whereTheySitByLevel", {
+              requirement,
+            })}
           </div>
           <NationalityDots feasibility={fit} />
         </>

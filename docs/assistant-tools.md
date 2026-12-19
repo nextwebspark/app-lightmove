@@ -208,9 +208,9 @@ behind the same switch, since the same card draws the links:
 | Table | Row |
 |---|---|
 | `app_lm_assistant_thread` | One chat: `workspace_id`, `user_id`, `project_id`, `title`. Private to its user. |
-| `app_lm_assistant_turn` | One answered question: `question`, `answer`, `steps` (jsonb, V71), `proposal` (jsonb card), `proposal_accepted` (jsonb outcome), `questions` (jsonb, V120: the clarifying questions asked in place of an answer), `proposed_changes` and `changes_applied` (jsonb, V252: the changes proposed, and what became of each once confirmed), `rounds`, `context_tokens`, `peak_context_tokens` and `cached_tokens` (V287: what the answer's rounds sent), `feedback`, `feedback_reason` and `feedback_at` (V287: its person's thumb). |
+| `app_lm_assistant_turn` | One answered question: `question`, `answer`, `steps` (jsonb, V71), `proposal` (jsonb card), `proposal_accepted` (jsonb outcome), `questions` (jsonb, V120: the clarifying questions asked in place of an answer), `proposed_changes` and `changes_applied` (jsonb, V252: the changes proposed, and what became of each once confirmed), `rounds`, `context_tokens`, `peak_context_tokens` and `cached_tokens` (V289: what the answer's rounds sent), `feedback`, `feedback_reason` and `feedback_at` (V289: its person's thumb). |
 
-## Switch, measurements and feedback (V287)
+## Switch, measurements and feedback (V289)
 
 - **The switch.** `lightmove.assistant.enabled` (`ASSISTANT_ENABLED`, on by default) is the deployment's, set per
   environment by the GitHub variable of that name that `deploy.yml` passes on. Off, `ask` answers `ASSISTANT_DISABLED`

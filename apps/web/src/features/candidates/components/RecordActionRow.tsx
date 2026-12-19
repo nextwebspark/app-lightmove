@@ -29,6 +29,7 @@ export function RecordActionRow({
   onAddToSequence,
   sequenceHeldBy,
   onSetNextAction,
+  onAddToPosition,
   onRemove,
   layout = "row",
   className,
@@ -44,6 +45,8 @@ export function RecordActionRow({
   onAddToSequence?: () => void;
   sequenceHeldBy?: string | null;
   onSetNextAction: () => void;
+  /** Absent where the viewer cannot read the person's other positions. */
+  onAddToPosition?: () => void;
   onRemove?: () => void;
   layout?: "row" | "rail";
   className?: string;
@@ -146,6 +149,11 @@ export function RecordActionRow({
             <MenuItem icon={ICONS.checklist} onSelect={closingThen(close, onSetNextAction)}>
               Set next action
             </MenuItem>
+            {onAddToPosition && (
+              <MenuItem icon={ICONS.position} onSelect={closingThen(close, onAddToPosition)}>
+                Add to position
+              </MenuItem>
+            )}
             {onRemove && (
               <>
                 <MenuSeparator />

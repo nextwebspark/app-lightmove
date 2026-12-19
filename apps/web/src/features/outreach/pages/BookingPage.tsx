@@ -5,6 +5,7 @@ import { Logo, Skeleton } from "../../../components/ui";
 import { PRIVACY_URL } from "../../../lib/links";
 import * as bookingApi from "../api/bookingApi";
 import { DirectBookingForm } from "../components/DirectBookingForm";
+import { outreachWording } from "../wording";
 
 const BookingScheduler = lazy(() => import("../components/BookingScheduler"));
 
@@ -30,7 +31,7 @@ export default function BookingPage() {
           <Skeleton className="h-[420px] w-full" />
         ) : page.isError ? (
           <p role="alert" className="text-center text-[14px] text-u-text2">
-            This booking link is no longer available. Reply to the email it came in and we'll find a time.
+            {outreachWording.text("bookingPage.thisBookingLinkIsNo")}
           </p>
         ) : (
           <>

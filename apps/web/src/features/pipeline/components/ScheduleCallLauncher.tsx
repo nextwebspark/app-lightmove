@@ -4,6 +4,7 @@ import { messageFor } from "../../../lib/errorCodes";
 import * as poolApi from "../../candidates/api/poolApi";
 import { BookCallDialog } from "../../outreach/components/BookCallDialog";
 import type { PipelineRow } from "../api/types";
+import { pipelineWording } from "../wording";
 
 /**
  * A card's Schedule: Book a call over the person's record, once it says the call can be booked — the same two
@@ -31,9 +32,11 @@ export function ScheduleCallLauncher({
   const refusal = record.isError
     ? messageFor(record.error)
     : record.data.doNotContact
-      ? `${row.fullName} is marked do not contact.`
+      ? pipelineWording.text("scheduleCallLauncher.isMarkedDoNotContact", { fullName: row.fullName })
       : emails.length === 0
-        ? `There is no email on file to send ${row.fullName} the invite.${onOpenContact ? "" : " Add one to their profile first."}`
+        ? onOpenContact
+          ? pipelineWording.text("scheduleCallLauncher.thereIsNoEmailOn", { fullName: row.fullName })
+          : pipelineWording.text("scheduleCallLauncher.thereIsNoEmailOnFile", { fullName: row.fullName })
         : null;
 
   if (refusal === null) {

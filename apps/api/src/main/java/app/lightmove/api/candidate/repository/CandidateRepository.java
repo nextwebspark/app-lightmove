@@ -49,6 +49,10 @@ public interface CandidateRepository extends JpaRepository<Candidate, UUID>, Jpa
     /** Everyone mapped at these of the mandate's companies, unpaged: outreach's ticked companies. */
     List<Candidate> findByProjectIdAndTriageCompanyIdIn(UUID projectId, Collection<UUID> triageCompanyIds);
 
+    @Query("select c.triageCompanyId as triageCompanyId, count(c) as executives from Candidate c "
+            + "where c.projectId = :projectId and c.triageCompanyId in :triageCompanyIds group by c.triageCompanyId")
+    List<MappedExecutiveCount> countByTriageCompany(UUID projectId, Collection<UUID> triageCompanyIds);
+
     /** Everyone mapped at one company, on every stage: what removing it would take. */
     long countByProjectIdAndTriageCompanyId(UUID projectId, UUID triageCompanyId);
 
@@ -206,6 +210,9 @@ public interface CandidateRepository extends JpaRepository<Candidate, UUID>, Jpa
 
     /** Whether this mandate already holds the person — the one row per project-person V91 enforces. */
     boolean existsByProjectIdAndPersonId(UUID projectId, UUID personId);
+
+    /** Whether a mandate other than this one maps the person. */
+    boolean existsByPersonIdAndProjectIdNot(UUID personId, UUID projectId);
 
     /**
      * Every mandate mapping one person: the drawer's Positions. The one finder not keyed on a project,

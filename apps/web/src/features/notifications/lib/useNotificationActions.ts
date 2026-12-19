@@ -4,6 +4,7 @@ import { messageFor } from "../../../lib/errorCodes";
 import * as notificationsApi from "../api/notificationsApi";
 import type { NotificationResponse, NotificationsResponse } from "../api/types";
 import type { SnoozeOption } from "./notificationView";
+import { notificationsWording } from "../wording";
 
 type NotificationPages = InfiniteData<NotificationsResponse, string | null>;
 
@@ -49,7 +50,9 @@ export function useNotificationActions() {
     mutationFn: ({ row, option }: { row: NotificationResponse; option: SnoozeOption }) =>
       notificationsApi.changeNotification(row.id, { snoozedUntil: option.until.toISOString() }),
     onMutate: ({ row }) => remove(queryClient, row),
-    onSuccess: (_, { option }) => toast(`Snoozed until ${option.hint}`),
+    onSuccess: (_, { option }) => toast(notificationsWording.text("useNotificationActions.snoozedUntilToast", {
+      hint: option.hint,
+    })),
     onError: refuse,
     onSettled: settle,
   });
@@ -57,7 +60,7 @@ export function useNotificationActions() {
   const archive = useMutation({
     mutationFn: (row: NotificationResponse) => notificationsApi.changeNotification(row.id, { archived: true }),
     onMutate: (row) => remove(queryClient, row),
-    onSuccess: () => toast("Archived"),
+    onSuccess: () => toast(notificationsWording.text("useNotificationActions.archivedToast")),
     onError: refuse,
     onSettled: settle,
   });

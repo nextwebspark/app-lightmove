@@ -44,6 +44,7 @@ import { StrategyToolbar } from "../components/StrategyToolbar";
 import { StrategyModeToggle, type StrategyMode } from "../components/StrategyModeToggle";
 import { canExecuteProjectWork } from "../../projects/lib/access";
 import { PERSON_PARAM, PeopleStrategyEditor } from "./PeopleStrategyEditor";
+import { strategyWording } from "../wording";
 
 const COMPANY_LAYOUT_COLUMNS = layoutColumnsOf(companyColumns);
 
@@ -239,7 +240,7 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: strategyApi.STRATEGY_KEY(project.id) });
-      toast("Search saved");
+      toast(strategyWording.text("strategyPage.searchSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -267,7 +268,7 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
     },
     onSuccess: (search) => {
       void queryClient.invalidateQueries({ queryKey: strategyApi.STRATEGY_KEY(project.id) });
-      toast(`${search.name} updated`);
+      toast(strategyWording.text("strategyPage.updatedToast", { name: search.name }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -276,7 +277,7 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
     mutationFn: (searchId: string) => strategyApi.deleteSearch(project.id, searchId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: strategyApi.STRATEGY_KEY(project.id) });
-      toast("Search deleted");
+      toast(strategyWording.text("strategyPage.searchDeletedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -321,7 +322,9 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
       );
       return company;
     },
-    onSuccess: (company) => toast(`${company.companyName} is off-limits for this mandate`),
+    onSuccess: (company) => toast(strategyWording.text("strategyPage.isOffLimitsForThisToast", {
+      companyName: company.companyName,
+    })),
     onError: (error) => toast.error(messageFor(error)),
   });
 
@@ -340,10 +343,18 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
       // tab just triaged — not from the ordinary path.
       toast(
         added.status === status
-          ? `${company.companyName} added to ${stageByStatus(status).label}`
+          ? strategyWording.text("strategyPage.addedToToast", {
+            companyName: company.companyName,
+            stage: stageByStatus(status).label,
+          })
           : isStageOffered(added.status)
-            ? `${company.companyName} is already in this mandate, at ${stageByStatus(added.status).label}`
-            : `${company.companyName} is already in this mandate`,
+            ? strategyWording.text("strategyPage.isAlreadyInThisMandateToast", {
+              companyName: company.companyName,
+              stage: stageByStatus(added.status).label,
+            })
+            : strategyWording.text("strategyPage.companyAlreadyInThisMandateToast", {
+              companyName: company.companyName,
+            }),
       );
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -376,7 +387,7 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
   if (strategy.isError) {
     return (
       <div className="p-10 text-center font-mono text-[13px] text-u-text3">
-        This mandate&rsquo;s search could not be loaded.
+        {strategyWording.text("strategyPage.thisMandatesSearchCouldNot")}
       </div>
     );
   }

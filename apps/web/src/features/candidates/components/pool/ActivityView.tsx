@@ -12,6 +12,7 @@ import { groupByDay } from "../../lib/timelineGroups";
 import { GroupChips } from "./GroupChips";
 import { LinesSkeleton, Spinner } from "../../../../components/ui";
 import { formatFull, formatInstantTime } from "../../../../lib/datetime";
+import { candidatesWording } from "../../wording";
 
 const RANGES = [
   { value: "7", label: "Last 7 days" },
@@ -90,7 +91,7 @@ export function ActivityView({ toggle, onOpen }: { toggle: ReactNode; onOpen: (p
             <LinesSkeleton className="mt-4" lines={5} />
           ) : entries.length === 0 ? (
             <p className="mt-4 text-[13px] text-u-text3">
-              Nothing recorded for this filter. Widen the date range or pick everyone.
+              {candidatesWording.text("activityView.nothingRecordedForThisFilter")}
             </p>
           ) : (
             <div role="feed" aria-label="Candidate activity" className="mt-1">

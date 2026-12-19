@@ -368,6 +368,23 @@ class ConsentChoiceIntegrationTest extends PipelineFlowSupport {
     }
 
     @Test
+    @DisplayName("no copy goes to an address on the suppression list, whatever the box said")
+    void noCopyToASuppressedAddress() throws Exception {
+        assertThat(write(admin, "POST", "/api/v1/workspace/suppressions", """
+                {"email":"noor.haddad@example.com"}""").getResponse().getStatus()).isEqualTo(201);
+
+        choose("""
+                {"choice":"all_roles","note":{"kind":"call","body":"Yes to any role."},"emailCopy":true}""")
+                .andExpect(status().isOk());
+
+        assertThat(email.sent()).noneMatch(message -> "noor.haddad@example.com".equalsIgnoreCase(message.to())
+                && message.subject().startsWith("Your answer"));
+        assertThat(db.queryForObject("select metadata ->> 'copySent' from app_lm_audit_event"
+                + " where workspace_id = ?::uuid and event_type = 'PERSON_CONSENT_RECORDED'", String.class,
+                workspaceId)).isEqualTo("false");
+    }
+
+    @Test
     @DisplayName("where everyone stands on a position is the firm's to read: a client seat is refused it, and the answer")
     void thePositionReadIsStaffOnly() throws Exception {
         JsonNode position = body(mvc.perform(get("/api/v1/projects/" + cfo + "/consents")

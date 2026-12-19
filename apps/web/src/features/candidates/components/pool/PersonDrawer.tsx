@@ -31,7 +31,7 @@ import { ActivityTimeline } from "../activity/ActivityTimeline";
 import { ContactsReadDialog } from "../../../contactlookup/components/ContactsReadDialog";
 import { useProfileSections, type ProfileSection } from "../../lib/useProfileSections";
 import { scrollToFold } from "../../lib/profileFolds";
-import { AddToPositionDialog } from "./AddToPositionDialog";
+import { AddPersonToPositionDialog } from "./AddToPositionDialog";
 import { focusNoteComposer } from "../../../notes/lib/focusNoteComposer";
 import { formatInstantDate, formatInstantDateTime } from "../../../../lib/datetime";
 import { firstNameOf } from "../../../tasks/lib/team";
@@ -42,7 +42,6 @@ import { RecordObjectionDialog } from "./RecordObjectionDialog";
 import { RestrictProcessingDialog } from "./RestrictProcessingDialog";
 import { SubjectAccessExportDialog } from "./SubjectAccessExportDialog";
 import { useConsentTracking } from "../../lib/useConsentTracking";
-import { lacksConsentForNewPosition } from "../../lib/consentStanding";
 import {
   CONSENT_LABELS,
   CONSENT_SHORT_LABELS,
@@ -59,6 +58,7 @@ import { AskConsentByEmailDialog, askConsentPersonOf } from "../consent/AskConse
 import type { NoteFocus } from "../PersonSections";
 import { MarkNotifiedDialog } from "./MarkNotifiedDialog";
 import { SendPrivacyNoticeDialog } from "./SendPrivacyNoticeDialog";
+import { candidatesWording } from "../../wording";
 
 const TAB_ID_PREFIX = "person-drawer";
 
@@ -206,7 +206,7 @@ function PersonDrawerBody({
 
   const refreshing = useMutation({
     mutationFn: () => poolApi.refreshResearch(person.personId),
-    onSuccess: () => toast.success("Refreshing their research — the profile updates in a minute or two"),
+    onSuccess: () => toast.success(candidatesWording.text("personDrawer.refreshingTheirResearchTheProfileToast")),
     onError: (error) => toast.error(messageFor(error)),
   });
 
@@ -214,7 +214,7 @@ function PersonDrawerBody({
     mutationFn: () => poolApi.setProcessingRestriction(person.personId, false),
     onSuccess: (record) => {
       changed(record);
-      toast.success("Restriction lifted");
+      toast.success(candidatesWording.text("personDrawer.restrictionLiftedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -443,7 +443,7 @@ function PersonDrawerBody({
           <ContactsReadDialog
             fullName={person.fullName}
             contacts={person.contacts}
-            note={doNotContact ? "Do not contact is set — lookups are off for this person." : null}
+            note={doNotContact ? candidatesWording.text("personDrawer.doNotContactIsSet") : null}
             onClose={() => setShowingContacts(false)}
           />
         )}
@@ -529,9 +529,7 @@ function PersonDrawerBody({
               </button>
             }
             empty={
-              <p className="text-note text-u-text3">
-                Not in any position right now. Everything on file stays for the next search.
-              </p>
+              <p className="text-note text-u-text3">{candidatesWording.text("personDrawer.notInAnyPositionRight")}</p>
             }
           />
         )}
@@ -634,21 +632,7 @@ function PersonDrawerBody({
         />
       )}
 
-      {adding && (
-        <AddToPositionDialog
-          open
-          onClose={() => setAdding(false)}
-          personIds={[person.personId]}
-          targetName={person.fullName}
-          alreadyInByPosition={new Map(person.positions.map((position) => [position.projectId, 1]))}
-          positions={lookups.workablePositions}
-          withoutConsentFor={
-            tracking.on && lacksConsentForNewPosition(person.privacy.standing?.tone)
-              ? (projectId) => (person.positions.some((each) => each.projectId === projectId) ? 0 : 1)
-              : undefined
-          }
-        />
-      )}
+      {adding && <AddPersonToPositionDialog person={person} onClose={() => setAdding(false)} />}
     </>
   );
 }
@@ -703,10 +687,10 @@ function PersonConsentPopup({
 function doNotContactTitleOf(isMarked: boolean, dataProtection: boolean): string {
   if (!isMarked) {
     return dataProtection
-      ? "Mark do not contact — they asked us to stop. Works like the stop link in our emails"
-      : "Mark do not contact — shown on every position and turns off contact lookups";
+      ? candidatesWording.text("personDrawer.markDoNotContactThey")
+      : candidatesWording.text("personDrawer.markDoNotContactShown");
   }
   return dataProtection
-    ? "Clear do not contact. If they objected, an admin lifts that from the suppression list in Settings → Data & retention first"
-    : "Clear do not contact";
+    ? candidatesWording.text("personDrawer.clearDoNotContactIf")
+    : candidatesWording.text("personDrawer.clearDoNotContact");
 }

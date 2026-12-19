@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Field, Modal, Select, TextArea } from "../../../components/ui";
 import type { ExitReason, PipelineStatus } from "../../workspace/api/types";
 import type { ExitReasonChoice } from "../api/types";
+import { candidatesWording } from "../wording";
 
 export const EXIT_NOTE_LIMIT = 500;
 
@@ -70,10 +71,12 @@ export function ExitReasonDialog({
   };
 
   const subtitle = editing
-    ? `${way?.label ?? "Out of process"}. Their status stays; only the reason changes.`
+    ? way?.label != null
+      ? candidatesWording.text("exitReasonDialog.theirStatusStaysOnlyThe", { label: way.label })
+      : candidatesWording.text("exitReasonDialog.outOfProcessTheirStatusStays")
     : stageLabel
-      ? `Moving them out of process at ${stageLabel}.`
-      : "Moving them out of process.";
+      ? candidatesWording.text("exitReasonDialog.movingThemOutOfProcess", { stageLabel })
+      : candidatesWording.text("exitReasonDialog.movingThemOutOfProcess2");
 
   return (
     <Modal
@@ -84,7 +87,9 @@ export function ExitReasonDialog({
       subtitle={subtitle}
       footer={
         <>
-          <span className="me-auto font-mono text-meta text-u-text3">Seen by your team only</span>
+          <span className="me-auto font-mono text-meta text-u-text3">
+            {candidatesWording.text("exitReasonDialog.seenByYourTeamOnly")}
+          </span>
           <Button type="button" variant="secondary" size="md" onClick={onCancel}>
             Cancel
           </Button>
@@ -125,10 +130,10 @@ export function ExitReasonDialog({
         label="Reason"
         hint={
           !way
-            ? "Each way out offers its own reasons."
+            ? candidatesWording.text("exitReasonDialog.eachWayOutOffersIts")
             : asksReason
-              ? `The reasons your team offers for ${way.label}.`
-              : `${way.label} asks for no reason.`
+              ? candidatesWording.text("exitReasonDialog.theReasonsYourTeamOffers", { label: way.label })
+              : candidatesWording.text("exitReasonDialog.asksForNoReason", { label: way.label })
         }
       >
         <Select

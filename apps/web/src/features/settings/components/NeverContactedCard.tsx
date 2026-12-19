@@ -17,6 +17,7 @@ import {
   typedCountMatches,
 } from "../lib/dataRetention";
 import { SettingsCard } from "./SettingsCard";
+import { settingsWording } from "../wording";
 
 const AUTO_LABEL = "Delete automatically every day";
 
@@ -40,7 +41,11 @@ export function NeverContactedCard({ saved }: { saved: CandidateRetention }) {
     onSuccess: (next) => {
       setConfirmingAuto(false);
       queryClient.setQueryData(dataRetentionApi.CANDIDATE_RETENTION_KEY, next);
-      toast(next.neverContactedAutoErase ? "Daily deletion turned on" : "Daily deletion turned off");
+      toast(
+        next.neverContactedAutoErase
+          ? settingsWording.text("neverContactedCard.dailyDeletionTurnedOnToast")
+          : settingsWording.text("neverContactedCard.dailyDeletionTurnedOffToast"),
+      );
     },
     onError: (error) => {
       setConfirmingAuto(false);
@@ -127,13 +132,9 @@ export function NeverContactedCard({ saved }: { saved: CandidateRetention }) {
           Every night Uncava permanently deletes anyone {neverContactedDescription(months).toLowerCase()} Nobody
           reviews them first, and they cannot be brought back.
         </p>
-        <p>
-          Your firm is responsible for this choice. Only turn it on if your retention policy says these people should
-          go.
-        </p>
+        <p>{settingsWording.text("neverContactedCard.yourFirmIsResponsibleFor")}</p>
         <p className="font-mono text-meta text-u-text3">
-          Anyone you Keep in Due for deletion is never deleted by this. The audit log records each deletion, never the
-          name.
+          {settingsWording.text("neverContactedCard.anyoneYouKeepInDue")}
         </p>
       </ConfirmDialog>
 
@@ -149,13 +150,9 @@ export function NeverContactedCard({ saved }: { saved: CandidateRetention }) {
           setTyped("");
         }}
       >
-        <p>
-          Everyone who matches goes now, with everything Uncava holds about them: profile, contacts, notes, documents,
-          emails, meetings and recordings, on every position. This cannot be undone.
-        </p>
+        <p>{settingsWording.text("neverContactedCard.everyoneWhoMatchesGoesNow")}</p>
         <p className="font-mono text-meta text-u-text3">
-          Anyone touched since this count was read is kept. The audit log records each deletion under your name, never
-          theirs. Copies in Uncava's backups age out within 30 days.
+          {settingsWording.text("neverContactedCard.anyoneTouchedSinceThisCount")}
         </p>
         <p>
           Type <b className="font-semibold text-u-text">{deleting}</b> to confirm.

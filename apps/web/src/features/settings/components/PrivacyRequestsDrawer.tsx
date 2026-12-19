@@ -10,6 +10,7 @@ import * as privacyRequestsApi from "../api/privacyRequestsApi";
 import type { PrivacyRequest } from "../api/privacyRequestsApi";
 import { RIGHT_LABEL, dueOf, howLine, type DueTone } from "../lib/privacyRequests";
 import { usePrivacyRequests } from "../lib/usePrivacyRequests";
+import { settingsWording } from "../wording";
 
 const DUE_TONE: Record<DueTone, string> = {
   overdue: "bg-u-offlimits-tint text-u-offlimits",
@@ -29,7 +30,7 @@ export function PrivacyRequestsDrawer({ onClose, onLog }: { onClose: () => void;
     mutationFn: (requestId: string) => privacyRequestsApi.markPrivacyRequestAnswered(requestId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: privacyRequestsApi.PRIVACY_REQUESTS_KEY });
-      toast("Marked answered. The audit log keeps the record");
+      toast(settingsWording.text("privacyRequestsDrawer.markedAnsweredTheAuditLogToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -49,7 +50,7 @@ export function PrivacyRequestsDrawer({ onClose, onLog }: { onClose: () => void;
             )}
           </div>
           <p className="mt-0.5 font-mono text-meta text-u-text3">
-            Due one month after it arrived. Exporting the person answers a copy; deleting them answers a deletion.
+            {settingsWording.text("privacyRequestsDrawer.dueOneMonthAfterIt")}
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={onLog}>
@@ -84,7 +85,7 @@ export function PrivacyRequestsDrawer({ onClose, onLog }: { onClose: () => void;
             </span>
             <div className="text-note font-semibold text-u-text">No open requests</div>
             <p className="mx-auto mt-1 max-w-[380px] font-mono text-meta text-u-text3">
-              A request from someone's privacy page shows here by itself. Log one that came by email or phone.
+              {settingsWording.text("privacyRequestsDrawer.aRequestFromSomeonesPrivacy")}
             </p>
           </div>
         )}

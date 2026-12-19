@@ -6,6 +6,7 @@ import { useDebouncedValue } from "../../../lib/useComboboxList";
 import type { CompanySearchSource } from "../../clients/components/CompanyPicker";
 import { companyLocation } from "../../clients/lib/companyPick";
 import type { CompanySuggestion } from "../../strategy/api/types";
+import { workspaceWording } from "../wording";
 
 const MIN_QUERY_LENGTH = 2;
 const SUGGESTION_LIMIT = 3;
@@ -86,7 +87,13 @@ export function FirmNameField({
 
       <p role="status" className="sr-only">
         {suggestions.length > 0
-          ? `${suggestions.length} possible ${suggestions.length === 1 ? "match" : "matches"} below, optional`
+          ? suggestions.length === 1
+            ? workspaceWording.text("firmNameField.possibleMatchBelowOptional", {
+              count: suggestions.length,
+            })
+            : workspaceWording.text("firmNameField.possibleMatchesBelowOptional", {
+              count: suggestions.length,
+            })
           : ""}
       </p>
 
@@ -109,7 +116,7 @@ export function FirmNameField({
       {suggestions.length > 0 && (
         <div className="-mt-2 rounded-lg border border-u-border">
           <p className="border-b border-u-border px-3 py-2 text-note text-u-text3">
-            Is this you? Optional — it fills in your industry and location.
+            {workspaceWording.text("firmNameField.isThisYouOptionalIt")}
           </p>
           <ul>
             {suggestions.map((company) => (

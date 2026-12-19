@@ -4,6 +4,7 @@ import { formatInstantDate } from "../../../lib/datetime";
 import * as poolApi from "../../candidates/api/poolApi";
 import { consentStateOf } from "../../candidates/lib/consentChoice";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+import { pipelineWording } from "../wording";
 
 /**
  * Showing someone with no yes on record to the client, where the firm tracks consent (`PositionShareDialogs.dc.html`, the
@@ -56,12 +57,18 @@ export function ConsentPromptDialog({
       <div className="flex flex-col gap-2.5 pb-1 text-body">
         <p className="text-u-text2">
           {asked
-            ? `${fullName} was asked by email${askedAt ? ` on ${formatInstantDate(askedAt) ?? ""}` : ""} and hasn't answered.`
-            : `${fullName} hasn't agreed to be put forward for this position.`}
+            ? askedAt
+              ? pipelineWording.text("consentPromptDialog.wasAskedByEmailOnAnd", {
+                fullName,
+                askedOn: formatInstantDate(askedAt) ?? "",
+              })
+              : pipelineWording.text("consentPromptDialog.wasAskedByEmailAnd", { fullName })
+            : pipelineWording.text("consentPromptDialog.hasntAgreedToBePut", { fullName })}
         </p>
         <p className="text-u-text3">
-          You track consent, so their yes should come before the {vocabulary.unitLower} sees their profile. Record consent saves
-          their answer and its proof; Show anyway shows them now, and the audit log notes it.
+          {pipelineWording.text("consentPromptDialog.youTrackConsentSoTheir", {
+            unitLower: vocabulary.unitLower,
+          })}
         </p>
       </div>
     </Modal>

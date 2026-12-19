@@ -5,6 +5,7 @@ import { addedCallingCodeOf, dialHrefOf, offersWhatsApp, whatsappHrefOf } from "
 import { isReachable, type PhoneReach } from "../lib/phoneReach";
 import { usePendingContacts } from "../../outreach/calling/pendingContactsContext";
 import { CopyContactButton } from "./CopyContactButton";
+import { contactLookupWording } from "../wording";
 
 export type { PhoneReach };
 
@@ -157,6 +158,10 @@ function callTitleOf(phone: CandidatePhone, reach: PhoneReach): string {
 function addedFromOf(phone: CandidatePhone, code: string, reach: PhoneReach): string {
   const firstName = reach.personName.split(" ")[0];
   return phone.countrySource === "location" && reach.locationCountry
-    ? `${code} added from ${firstName}'s location (${reach.locationCountry})`
-    : `${code} added from your firm's country`;
+    ? contactLookupWording.text("phoneActions.addedFromSLocation", {
+      code,
+      firstName,
+      locationCountry: reach.locationCountry,
+    })
+    : contactLookupWording.text("phoneActions.addedFromYourFirmsCountry", { code });
 }

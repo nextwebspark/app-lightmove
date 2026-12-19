@@ -11,6 +11,7 @@ import type { NotificationFilter, NotificationResponse } from "../api/types";
 import { groupByDay, notificationHref } from "../lib/notificationView";
 import { useNotificationActions } from "../lib/useNotificationActions";
 import { NotificationRow } from "./NotificationRow";
+import { notificationsWording } from "../wording";
 
 const FILTERS: readonly NotificationFilter[] = ["unread", "all"];
 
@@ -161,11 +162,13 @@ function EmptyPanel({ filter, onShowAll }: { filter: NotificationFilter; onShowA
       <span className="inline-grid size-11 place-items-center rounded-full bg-u-direct-tint text-u-direct">
         <Icon d={ICONS.check} size={20} />
       </span>
-      <div className="mt-3 text-body font-semibold text-u-text">{unread ? "You're all caught up" : "Nothing here yet"}</div>
+      <div className="mt-3 text-body font-semibold text-u-text">{unread
+        ? notificationsWording.text("notificationPanel.youreAllCaughtUp")
+        : notificationsWording.text("notificationPanel.nothingHereYet")}</div>
       <div className="mx-auto mt-1 max-w-[260px] text-note text-u-text3">
         {unread
-          ? "New tasks, mentions and replies show up here."
-          : "Tasks, mentions and replies on your positions show up here."}
+          ? notificationsWording.text("notificationPanel.newTasksMentionsAndReplies")
+          : notificationsWording.text("notificationPanel.tasksMentionsAndRepliesOn")}
       </div>
       {unread && (
         <Button variant="secondary" size="xs" className="mx-auto mt-3.5" onClick={onShowAll}>

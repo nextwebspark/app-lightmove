@@ -100,8 +100,9 @@ attribute tags.
 - the consultant's "Title, Firm" and "email · phone" lines;
 - the competencies' points and overall score, worked out in `ReportCompetencyGroup` and `ReportCompetencies`.
 
-A part with nothing in it is left out of the values, so its section drops out of the document. English for now, from
-that one class (plus `ReportWording`'s "Business unit" / "Client").
+A part with nothing in it is left out of the values, so its section drops out of the document. Its labels, and the
+template's own headings, are `ReportLabel`s a super admin can reword (`docs/platform-wording.md`); the workspace's
+words are `ReportWording`'s ("Business unit" / "Client").
 
 **Starting point.** `startingPoint(accent)` is the template still tagged, in the workspace's accent, without the credit
 paragraph. An admin changes it in Word and, from step 4, uploads it as their own.

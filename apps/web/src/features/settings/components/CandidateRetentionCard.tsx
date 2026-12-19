@@ -7,7 +7,7 @@ import { useAddressedPanel } from "../../../lib/useAddressedPanel";
 import * as dataRetentionApi from "../api/dataRetentionApi";
 import type { CandidateRetention } from "../api/dataRetentionApi";
 import {
-  CONSENT_CLOCKS_NOTE,
+  consentClocksNote,
   NEVER,
   dueSummary,
   peopleCount,
@@ -19,6 +19,7 @@ import {
 import { DueForDeletionDrawer } from "./DueForDeletionDrawer";
 import { SettingsCard } from "./SettingsCard";
 import { SuppressionListDrawer } from "./SuppressionListDrawer";
+import { settingsWording } from "../wording";
 
 /** `?list=due` or `?list=suppression`: which of the card's two lists is open in its drawer. */
 export const RETENTION_LIST_PARAM = "list";
@@ -56,7 +57,7 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
   return (
     <SettingsCard
       title="Candidate retention"
-      description="How long a candidate stays once nobody is working with them."
+      description={settingsWording.text("candidateRetentionCard.howLongACandidateStays")}
       learnMoreHref={dataRetentionDocsUrl("candidate-retention")}
       footerAction={
         <Button
@@ -88,7 +89,7 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
         </Select>
       </label>
       <p className="mt-2 font-mono text-meta text-u-text3">
-        {saved.consentClocks ? CONSENT_CLOCKS_NOTE : retentionNote(choice)}
+        {saved.consentClocks ? consentClocksNote() : retentionNote(choice)}
       </p>
 
       <div className="mt-3.5 divide-y divide-u-border rounded-u-chip border border-u-border bg-u-surface">

@@ -13,6 +13,7 @@ import { seatChargeOf } from "../../billing/lib/billingView";
 import { useBillingRead } from "../../billing/lib/useBilling";
 import * as workspaceApi from "../api/workspaceApi";
 import { undeliveredInvitationsMessage } from "../lib/invitationDelivery";
+import { workspaceWording } from "../wording";
 
 /** How long the paid-seat question is shown before its confirm can be pressed. */
 const CONFIRM_SETTLE_MS = 500;
@@ -48,7 +49,9 @@ export function InviteModal({ open, onClose }: { open: boolean; onClose: () => v
       if (notDelivered.length > 0) {
         toast.error(undeliveredInvitationsMessage(notDelivered));
       } else {
-        toast(sent > 0 ? "Invitation sent" : "They're already a member");
+        toast(sent > 0
+          ? workspaceWording.text("inviteModal.invitationSentToast")
+          : workspaceWording.text("inviteModal.theyreAlreadyAMemberToast"));
       }
       onClose();
     },
@@ -79,7 +82,7 @@ export function InviteModal({ open, onClose }: { open: boolean; onClose: () => v
     setError(null);
     setEmailError(null);
     if (!email.trim()) {
-      setEmailError("Enter an email address");
+      setEmailError(workspaceWording.text("inviteModal.enterAnEmailAddress"));
       return;
     }
     if (charge && !confirming) {
@@ -128,7 +131,7 @@ export function InviteModal({ open, onClose }: { open: boolean; onClose: () => v
           <Field
             label="Email"
             error={emailError ?? undefined}
-            hint="They'll get access when they accept."
+            hint={workspaceWording.text("inviteModal.theyllGetAccessWhenThey")}
           >
             <Input
               type="email"

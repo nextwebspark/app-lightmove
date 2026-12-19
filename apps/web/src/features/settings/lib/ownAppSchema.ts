@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { IntegrationProvider } from "../api/types";
+import { settingsWording } from "../wording";
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLIENT_ID_CHARACTERS = /^[A-Za-z0-9._-]+$/;
@@ -50,49 +51,56 @@ export function replaceSecretSchema({ provider, today }: OwnAppRules) {
 
 function checkClientId(provider: IntegrationProvider, clientId: string, refuse: Refuse) {
   if (!clientId) {
-    refuse("clientId", `Enter your app's ${provider === "MICROSOFT" ? "application (client) ID" : "client ID"}`);
+    refuse(
+      "clientId",
+      provider === "MICROSOFT"
+        ? settingsWording.text("ownAppSchema.enterYourAppsApplicationClientId")
+        : settingsWording.text("ownAppSchema.enterYourAppsClientId"),
+    );
   } else if (clientId.length > 255) {
-    refuse("clientId", "That client ID is too long");
+    refuse("clientId", settingsWording.text("ownAppSchema.thatClientIdIsToo"));
   } else if (!CLIENT_ID_CHARACTERS.test(clientId)) {
-    refuse("clientId", "That doesn't look like a client ID");
+    refuse("clientId", settingsWording.text("ownAppSchema.thatDoesntLookLikeA"));
   } else if (provider === "GOOGLE" && !clientId.endsWith(GOOGLE_CLIENT_ID_SUFFIX)) {
-    refuse("clientId", "A Google client ID ends in .apps.googleusercontent.com");
+    refuse("clientId", settingsWording.text("ownAppSchema.aGoogleClientIdEnds"));
   } else if (provider === "MICROSOFT" && !GUID.test(clientId)) {
-    refuse("clientId", "An application (client) ID is a GUID, as Overview shows it");
+    refuse("clientId", settingsWording.text("ownAppSchema.anApplicationClientIdIs"));
   }
 }
 
 function checkTenant(tenantId: string, refuse: Refuse) {
   if (!tenantId) {
-    refuse("tenantId", "Enter your directory's tenant ID");
+    refuse("tenantId", settingsWording.text("ownAppSchema.enterYourDirectorysTenantId"));
   } else if (MULTI_TENANT_ALIASES.has(tenantId.toLowerCase())) {
-    refuse("tenantId", `Use your own directory, not ${tenantId.toLowerCase()}`);
+    refuse("tenantId", settingsWording.text("ownAppSchema.useYourOwnDirectoryNot", {
+      tenantId: tenantId.toLowerCase(),
+    }));
   } else if (tenantId.length > 64) {
-    refuse("tenantId", "That tenant ID is too long");
+    refuse("tenantId", settingsWording.text("ownAppSchema.thatTenantIdIsToo"));
   } else if (!GUID.test(tenantId) && !DIRECTORY_DOMAIN.test(tenantId)) {
-    refuse("tenantId", "That doesn't look like a tenant ID or domain");
+    refuse("tenantId", settingsWording.text("ownAppSchema.thatDoesntLookLikeATenant"));
   }
 }
 
 function checkSecret(provider: IntegrationProvider, secret: string, refuse: Refuse) {
   if (!secret.trim()) {
-    refuse("clientSecret", "Enter your app's client secret");
+    refuse("clientSecret", settingsWording.text("ownAppSchema.enterYourAppsClientSecret"));
   } else if (secret.length > 2048) {
-    refuse("clientSecret", "That secret is too long");
+    refuse("clientSecret", settingsWording.text("ownAppSchema.thatSecretIsTooLong"));
   } else if (NOT_IN_A_SECRET.test(secret)) {
-    refuse("clientSecret", "A secret has no spaces. Check you copied the value alone");
+    refuse("clientSecret", settingsWording.text("ownAppSchema.aSecretHasNoSpaces"));
   } else if (provider === "MICROSOFT" && GUID.test(secret)) {
-    refuse("clientSecret", "That's the Secret ID. Paste the Value column instead");
+    refuse("clientSecret", settingsWording.text("ownAppSchema.thatsTheSecretIdPaste"));
   }
 }
 
 function checkExpiry(expiresOn: string, today: string, refuse: Refuse) {
   if (!expiresOn) {
-    refuse("secretExpiresOn", "Enter when the secret expires");
+    refuse("secretExpiresOn", settingsWording.text("ownAppSchema.enterWhenTheSecretExpires"));
   } else if (expiresOn < today) {
-    refuse("secretExpiresOn", "That date has passed");
+    refuse("secretExpiresOn", settingsWording.text("ownAppSchema.thatDateHasPassed"));
   } else if (expiresOn > isoMonthsAfter(today, LONGEST_MICROSOFT_SECRET_MONTHS)) {
-    refuse("secretExpiresOn", "Entra secrets last 24 months at most. Check the date");
+    refuse("secretExpiresOn", settingsWording.text("ownAppSchema.entraSecretsLastTwentyFourMonths"));
   }
 }
 

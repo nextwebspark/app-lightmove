@@ -15,6 +15,7 @@ import { NeverContactedCard } from "../components/NeverContactedCard";
 import { PrivacyRequestsCard } from "../components/PrivacyRequestsCard";
 import { SubprocessorChangesCard } from "../components/SubprocessorChangesCard";
 import { WorkspaceExportCard } from "../components/WorkspaceExportCard";
+import { settingsWording } from "../wording";
 
 /**
  * Settings → Data & retention (`SettingsDataRetention.dc.html`), an admin's: what the AI may do with the workspace's
@@ -34,8 +35,8 @@ export function SettingsDataRetentionPage() {
         title="Data & retention"
         subtitle={
           dataProtection.offered
-            ? "Privacy, retention and what the AI may do with the people you hold."
-            : "What the AI may do with the people you hold."
+            ? settingsWording.text("settingsDataRetentionPage.privacyRetentionAndWhatThe")
+            : settingsWording.text("settingsDataRetentionPage.whatTheAiMayDo")
         }
       />
       <div className="flex flex-col gap-4">

@@ -12,8 +12,8 @@ import { AuditLogPanel } from "../components/AuditLogPanel";
 import { ChangePasswordForm } from "../components/ChangePasswordForm";
 import { TwoFactorCard } from "../components/TwoFactorCard";
 import type { PasswordChangeValues } from "../lib/passwordChangeSchema";
+import { settingsWording } from "../wording";
 
-const SESSIONS_QUERY_KEY = ["auth", "sessions"];
 
 type SecurityTab = "account" | "audit-log";
 
@@ -47,11 +47,11 @@ export function SettingsSecurityPage() {
   const queryClient = useQueryClient();
 
   const sessions = useQuery({
-    queryKey: SESSIONS_QUERY_KEY,
+    queryKey: authApi.SESSIONS_KEY,
     queryFn: () => authApi.listSessions(),
   });
 
-  const refreshSessions = () => queryClient.invalidateQueries({ queryKey: SESSIONS_QUERY_KEY });
+  const refreshSessions = () => queryClient.invalidateQueries({ queryKey: authApi.SESSIONS_KEY });
 
   const revokeSession = useMutation({
     // Wrapped, not passed by reference: react-query hands a mutationFn a context object as a second
@@ -59,7 +59,7 @@ export function SettingsSecurityPage() {
     mutationFn: (sessionId: string) => authApi.revokeSession(sessionId),
     onSuccess: async () => {
       await refreshSessions();
-      toast("Session signed out");
+      toast(settingsWording.text("settingsSecurityPage.sessionSignedOutToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -68,7 +68,11 @@ export function SettingsSecurityPage() {
     mutationFn: () => authApi.revokeOtherSessions(),
     onSuccess: async ({ revoked }) => {
       await refreshSessions();
-      toast(revoked === 1 ? "1 other session signed out" : `${revoked} other sessions signed out`);
+      toast(revoked === 1
+        ? settingsWording.text("settingsSecurityPage.otherSessionSignedOutToast")
+        : settingsWording.text("settingsSecurityPage.otherSessionsSignedOutToast", {
+          revoked,
+        }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -83,7 +87,7 @@ export function SettingsSecurityPage() {
     });
     // The change revoked every other session, so the list on screen is now wrong.
     await refreshSessions();
-    toast("Password updated");
+    toast(settingsWording.text("settingsSecurityPage.passwordUpdatedToast"));
   };
 
   const account = (
@@ -123,8 +127,8 @@ export function SettingsSecurityPage() {
         title="Security"
         subtitle={
           isAdmin
-            ? "Password, two-factor authentication, sessions and the workspace's audit log"
-            : "Password, two-factor authentication and sessions"
+            ? settingsWording.text("settingsSecurityPage.passwordTwoFactorAuthenticationSessions")
+            : settingsWording.text("settingsSecurityPage.passwordTwoFactorAuthenticationAnd")
         }
       />
       {isAdmin ? (

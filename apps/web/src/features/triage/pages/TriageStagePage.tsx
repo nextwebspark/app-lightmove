@@ -8,6 +8,7 @@ import { ColumnPickerList, hideableColumnsOf } from "../../../components/ui/Colu
 import { GridFilterButton } from "../../../components/ui/GridFilters";
 import type { DataGridColumnFilter } from "../../../lib/gridFilters";
 import { PaginationBar } from "../../../components/ui/PaginationBar";
+import { SelectionAction, SelectionActionBar } from "../../../components/ui/SelectionActionBar";
 import { useToast } from "../../../components/ui/Toast";
 import { cn } from "../../../lib/cn";
 import { codeOf, messageFor } from "../../../lib/errorCodes";
@@ -62,11 +63,13 @@ import { useSourcingRun } from "../../sourcing/lib/useSourcingRun";
 import * as triageApi from "../api/triageApi";
 import { executiveStatusOptions as statusFilterOptions, statusKeysOf } from "../lib/executiveStatusFilter";
 import { usePipelineCatalog } from "../../workspace/lib/usePipelineCatalog";
-import type { TriageCompany, TriageCompanyStatus, TriageSortField } from "../api/types";
+import type { CompanyStageMove, CompanyStageMoved, TriageCompany, TriageCompanyStatus, TriageSortField } from "../api/types";
 import type { AdvancedMenuSection } from "../components/AdvancedMenu";
 import { CompanyDrawer, type CompanyDrawerTab } from "../components/CompanyDrawer";
 import { ImportSpreadsheetDialog } from "../components/ImportSpreadsheetDialog";
 import { ManageColumnsDialog } from "../components/ManageColumnsDialog";
+import { BulkDeclineCompaniesDialog } from "../components/BulkDeclineCompaniesDialog";
+import { BulkRemoveCompaniesDialog } from "../components/BulkRemoveCompaniesDialog";
 import { DeclineCompanyDialog } from "../components/DeclineCompanyDialog";
 import { RemoveCompanyDialog } from "../components/RemoveCompanyDialog";
 import { TriageCompanyTable } from "../components/TriageCompanyTable";
@@ -77,13 +80,15 @@ import {
   TRIAGE_SORT_FIELDS,
 } from "../lib/triageCompanyColumns";
 import { awaitingResearch, type TriageCompanyRow } from "../lib/triageRows";
-import { OFFERED_TRIAGE_STAGES, offeredStageBySlug } from "../lib/triageStages";
+import { DECLINE_OFFERED, OFFERED_TRIAGE_STAGES, offeredStageBySlug } from "../lib/triageStages";
 import { COMPANIES_VIEW_LABELS, resolveCompaniesView, useCompaniesViews } from "../lib/useCompaniesViews";
+import { useExecutivesAcross } from "../lib/useExecutivesAcross";
 import { useLineSelection } from "../lib/useLineSelection";
 import { useExecutivesVisit } from "../lib/useExecutivesVisit";
 import { useOpenRecord } from "../lib/useOpenRecord";
 import { executivesOf } from "../lib/triageVocabulary";
 import { useProjectStream, type ProjectStreamKind } from "../../../lib/useProjectStream";
+import { companiesWording } from "../wording";
 
 /**
  * The grid's built-in columns for the layout hook. A mandate's own custom columns are deliberately
@@ -99,8 +104,7 @@ const EMPTY_CUSTOM_COLUMNS: CustomColumn[] = [];
 /** How hard the In-universe screen looks for research landing on a fresh plugin capture. */
 const RESEARCH_POLL_MS = 4_000;
 
-/** The server reads at most this many ticked companies' executives for one Add to sequence. */
-/** Lines one press of Add to sequence may tick. */
+/** Lines that may be ticked at once: for Add to sequence, and for a bulk change of their companies. */
 const TICKED_LINES_CAP = 200;
 
 /** How often the map asks again while the server is still placing rows it could not place yet. */
@@ -109,12 +113,22 @@ const GEOCODING_POLL_MS = 3_000;
 /** Newest first, matching the server's default, so the first paint is not a re-sort. */
 const DEFAULT_SORT: GridSort<TriageSortField> = { field: "added", direction: "desc" };
 
-/** Where a move sends a company, in words, for the toast that confirms it. */
-const MOVE_LABELS: Record<TriageCompanyStatus, string> = {
-  inUniverse: "the universe",
-  shortlisted: "the shortlist",
-  declined: "declined",
-};
+/** The toast that confirms a move, one whole sentence for each place it can send a company or an executive. */
+const COMPANY_MOVED = {
+  inUniverse: "triageStagePage.companyMovedToUniverseToast",
+  shortlisted: "triageStagePage.companyMovedToShortlistToast",
+  declined: "triageStagePage.companyMovedToDeclinedToast",
+} as const satisfies Record<TriageCompanyStatus, string>;
+const COMPANY_AND_EXECUTIVES_MOVED = {
+  inUniverse: "triageStagePage.companyAndExecutivesMovedToUniverseToast",
+  shortlisted: "triageStagePage.companyAndExecutivesMovedToShortlistToast",
+  declined: "triageStagePage.companyAndExecutivesMovedToDeclinedToast",
+} as const satisfies Record<TriageCompanyStatus, string>;
+const EXECUTIVE_MOVED = {
+  inUniverse: "triageStagePage.executiveMovedToUniverseToast",
+  shortlisted: "triageStagePage.executiveMovedToShortlistToast",
+  declined: "triageStagePage.executiveMovedToDeclinedToast",
+} as const satisfies Record<TriageCompanyStatus, string>;
 
 /**
  * One stage of a mandate's companies as its own page, the stage from the URL so one added to
@@ -200,6 +214,7 @@ function TriageStage() {
   const [pendingRemoval, setPendingRemoval] = useState<TriageCompany | null>(null);
   const [pendingDecline, setPendingDecline] = useState<PendingDecline | null>(null);
   const [pendingCandidateRemoval, setPendingCandidateRemoval] = useState<Candidate | null>(null);
+  const [pendingTickedChange, setPendingTickedChange] = useState<"remove" | "decline" | null>(null);
   const [importing, setImporting] = useState(false);
   const lineSelection = useLineSelection(TICKED_LINES_CAP);
   /** The companies Find executives opened on; null while its panel is closed. */
@@ -471,8 +486,13 @@ function TriageStage() {
   const emailOffered = canWrite && mailbox.data?.offered === true && !isArchived(project);
   /** Ticked companies' or executives' people go to Add to sequence; never from Declined. */
   const addToSequenceOffered = emailOffered && stage.status !== "declined";
-  const selectionOffered = view === "table" && (findExecutivesOffered || addToSequenceOffered);
+  /** Remove, Decline and Back to universe for the ticked companies, for anyone who may work the position. */
+  const tickedChangesOffered = canWrite && !isArchived(project);
+  const selectionOffered = view === "table" && (tickedChangesOffered || findExecutivesOffered || addToSequenceOffered);
   const tickedCompanies = lineSelection.companyIds;
+  const { companiesAt } = lineSelection;
+  /** What the bar acts on: never a company shown here only for a person moved to this stage on their own. */
+  const tickedHere = useMemo(() => companiesAt(stage.status), [companiesAt, stage.status]);
 
   /**
    * Find executives takes the ticked companies, up to the run's cap, counted once each whatever lines name them.
@@ -480,10 +500,15 @@ function TriageStage() {
    */
   const findExecutivesUnavailable = (): string | undefined => {
     if (sourcing.button.kind !== "idle") return undefined;
-    if (view === "map" || isRecordView) return "Tick companies on the Table to find executives there";
-    if (tickedCompanies.length === 0) return `Tick up to ${companiesOf(findExecutivesCap)} to find executives there`;
+    if (view === "map" || isRecordView) return companiesWording.text("triageStagePage.tickCompaniesOnTheTable");
+    if (tickedCompanies.length === 0) return companiesWording.text("triageStagePage.tickUpToToFind", {
+      companies: companiesOf(findExecutivesCap),
+    });
     if (tickedCompanies.length > findExecutivesCap) {
-      return `Find executives works on ${companiesOf(findExecutivesCap)} at most — ${tickedCompanies.length} are ticked`;
+      return companiesWording.text("triageStagePage.findExecutivesWorksOnAt", {
+        companies: companiesOf(findExecutivesCap),
+        tickedCompaniesCount: tickedCompanies.length,
+      });
     }
     return undefined;
   };
@@ -702,8 +727,13 @@ function TriageStage() {
     },
     onSuccess: (carried, { company, status, isUndo }) => {
       void rowsChanged(project.id);
-      const withThem = carried && carried.length > 0 ? ` and ${executivesOf(carried.length)}` : "";
-      const message = `${company.companyName}${withThem} moved to ${MOVE_LABELS[status]}`;
+      const message =
+        carried && carried.length > 0
+          ? companiesWording.text(COMPANY_AND_EXECUTIVES_MOVED[status], {
+            companyName: company.companyName,
+            executives: executivesOf(carried.length),
+          })
+          : companiesWording.text(COMPANY_MOVED[status], { companyName: company.companyName });
       if (isUndo) {
         toast(message);
         return;
@@ -784,7 +814,7 @@ function TriageStage() {
       candidatesApi.moveCandidateToStage(project.id, candidate.id, status),
     onSuccess: (_result, { candidate, status, isUndo }) => {
       void rowsChanged(project.id);
-      const message = `${candidate.fullName} moved to ${MOVE_LABELS[status]}`;
+      const message = companiesWording.text(EXECUTIVE_MOVED[status], { fullName: candidate.fullName });
       if (isUndo) {
         toast(message);
         return;
@@ -809,19 +839,90 @@ function TriageStage() {
       setPendingRemoval(null);
       toast(
         executives > 0
-          ? `${company.companyName} and ${executivesOf(executives)} removed from this mandate`
-          : `${company.companyName} removed from this mandate`,
+          ? companiesWording.text("triageStagePage.andRemovedFromThisMandateToast", {
+            companyName: company.companyName,
+            executives: executivesOf(executives),
+          })
+          : companiesWording.text("triageStagePage.removedFromThisMandateToast", { companyName: company.companyName }),
       );
     },
     onError: recountWhenRefused,
     onSettled: (_data, _error, { company }) => clearBusy(company.id),
   });
 
+  const executivesAcrossTicked = useExecutivesAcross(project.id, pendingTickedChange ? tickedHere : null);
+
+  const removeTicked = useMutation({
+    mutationFn: ({ ids, executives }: { ids: string[]; executives: number }) =>
+      triageApi.removeTriageCompanies(project.id, ids, executives),
+    onSuccess: (result) => {
+      refreshEverything();
+      setPendingTickedChange(null);
+      lineSelection.clear();
+      const companies = companiesOf(result.removed);
+      toast(
+        result.executivesRemoved > 0
+          ? companiesWording.text("triageStagePage.tickedCompaniesAndExecutivesRemovedToast", {
+            companies,
+            executives: executivesOf(result.executivesRemoved),
+          })
+          : companiesWording.text("triageStagePage.tickedCompaniesRemovedToast", { companies }),
+      );
+    },
+    onError: recountWhenRefused,
+    onSettled: (_data, _error, { ids }) => ids.forEach(clearBusy),
+  });
+
+  const moveTicked = useMutation({
+    mutationFn: ({ status, companies }: { status: TriageCompanyStatus; companies: CompanyStageMove[]; isUndo?: boolean }) =>
+      triageApi.moveTriageCompanies(project.id, status, companies),
+    onSuccess: (result, { status, isUndo }) => {
+      void rowsChanged(project.id);
+      // An Undo leaves alone whatever has been ticked, or opened, since the move it reverses.
+      if (!isUndo) {
+        setPendingTickedChange(null);
+        lineSelection.clear();
+      }
+      const message = companiesWording.text(
+        status === "declined"
+          ? "triageStagePage.tickedCompaniesMovedToDeclinedToast"
+          : "triageStagePage.tickedCompaniesMovedToUniverseToast",
+        { companies: companiesOf(result.moved.length) },
+      );
+      if (isUndo || result.moved.length === 0) {
+        toast(message);
+        return;
+      }
+      toast.success(message, { undo: () => undoTickedMove(result.moved) });
+    },
+    onError: (error) => toast.error(messageFor(error)),
+    onSettled: (_data, _error, { companies }) => companies.forEach((company) => clearBusy(company.triageCompanyId)),
+  });
+
+  /** Each company back where it stood, carrying exactly the people the move took. */
+  const undoTickedMove = (moved: readonly CompanyStageMoved[]) => {
+    for (const from of new Set(moved.map((company) => company.from))) {
+      const companies = moved
+        .filter((company) => company.from === from)
+        .map(({ triageCompanyId, executiveIds }) => ({ triageCompanyId, executiveIds }));
+      companies.forEach((company) => markBusy(company.triageCompanyId));
+      moveTicked.mutate({ status: from, companies, isUndo: true });
+    }
+  };
+
+  const moveTickedTo = (status: TriageCompanyStatus) => {
+    tickedHere.forEach(markBusy);
+    moveTicked.mutate({ status, companies: tickedHere.map((triageCompanyId) => ({ triageCompanyId })) });
+  };
+  const tickedChangePending = moveTicked.isPending || removeTicked.isPending;
+
   const consentTracking = useConsentTracking();
   const consentRegister = useMutation({
     mutationFn: () => shareConsentApi.saveConsentRegister(project.id),
     onSuccess: () =>
-      toast.success(`Downloading the consent register for ${project.positionTitle} as a CSV — recorded in the audit log`),
+      toast.success(companiesWording.text("triageStagePage.downloadingTheConsentRegisterForToast", {
+        positionTitle: project.positionTitle,
+      })),
     onError: (error) => toast.error(messageFor(error)),
   });
   const exportCsv = useMutation({
@@ -846,8 +947,13 @@ function TriageStage() {
       queryClient.removeQueries({ queryKey: candidatesApi.CANDIDATE_KEY(project.id, candidate.id), exact: true });
       toast(
         withCompany
-          ? `${candidate.fullName} and ${candidate.companyName} removed from this mandate`
-          : `${candidate.fullName} removed from this mandate`,
+          ? companiesWording.text("triageStagePage.fullnameAndCompanynameRemovedFromThisMandateToast", {
+            fullName: candidate.fullName,
+            companyName: candidate.companyName,
+          })
+          : companiesWording.text("triageStagePage.fullnameRemovedFromThisMandateToast", {
+            fullName: candidate.fullName,
+          }),
       );
     },
     onError: recountWhenRefused,
@@ -860,7 +966,7 @@ function TriageStage() {
       triageApi.updateTriageCompany(project.id, company.id, { noExecutiveFound: true }),
     onSuccess: (_result, company) => {
       refreshEveryStage();
-      toast(`${company.companyName}: marked no executive found`);
+      toast(companiesWording.text("triageStagePage.markedNoExecutiveFoundToast", { companyName: company.companyName }));
     },
     onError: (error) => toast.error(messageFor(error)),
     onSettled: (_data, _error, company) => clearBusy(company.id),
@@ -883,25 +989,38 @@ function TriageStage() {
       const ids = [...pipelineSelection];
       setEnrolment({
         scope: { candidateIds: ids },
-        source: `From the ${ids.length === 1 ? "executive" : `${ids.length} executives`} you ticked on the pipeline`,
+        source:
+          ids.length === 1
+            ? companiesWording.text("triageStagePage.fromTheExecutiveYouTickedOn")
+            : companiesWording.text("triageStagePage.fromTheExecutivesYouTickedOn", { count: ids.length }),
       });
       return;
     }
     const ids = lineSelection.candidateIds;
     setEnrolment({
       scope: { candidateIds: ids },
-      source: `From the ${ids.length === 1 ? "executive" : `${ids.length} executives`} you ticked on ${stage.label}`,
+      source:
+        ids.length === 1
+          ? companiesWording.text("triageStagePage.fromTheExecutiveYouTickedOnLabel", { label: stage.label })
+          : companiesWording.text("triageStagePage.fromTheExecutivesYouTickedOnLabel", {
+            count: ids.length,
+            label: stage.label,
+          }),
     });
   };
 
   /** The toolbar's Add to sequence, greyed with the way in until something is ticked; the map ticks nothing. */
   const toolbarEnrolUnavailable = (): UnavailableAction | undefined => {
-    if (view === "map") return { reason: "Add to sequence from Table or Pipeline" };
+    if (view === "map") return { reason: companiesWording.text("triageStagePage.addToSequenceFromTable") };
     if (view === "pipeline") {
-      return pipelineSelection.size > 0 ? undefined : { reason: "Tick executives on the board first" };
+      return pipelineSelection.size > 0
+        ? undefined
+        : { reason: companiesWording.text("triageStagePage.tickExecutivesOnTheBoard") };
     }
     if (lineSelection.candidateIds.length > 0) return undefined;
-    return { reason: lineSelection.size > 0 ? "The ticked rows have no executives yet" : "Tick executives first" };
+    return { reason: lineSelection.size > 0
+      ? companiesWording.text("triageStagePage.theTickedRowsHaveNo")
+      : companiesWording.text("triageStagePage.tickExecutivesFirst") };
   };
 
   /** What Advanced ▾ holds on Table and Map (`Position.dc.html`'s `advancedItems`): only what that view can use. */
@@ -932,7 +1051,7 @@ function TriageStage() {
                   key: "manageColumns",
                   label: "Manage custom columns…",
                   icon: ICONS.settings,
-                  hint: "This position's own fields",
+                  hint: companiesWording.text("triageStagePage.thisPositionsOwnFields"),
                   onSelect: () => setManagingColumns(true),
                 },
               ]
@@ -985,7 +1104,7 @@ function TriageStage() {
                 key: "import",
                 label: "Import spreadsheet…",
                 icon: ICONS.importInto,
-                hint: "CSV or Excel · companies and people",
+                hint: companiesWording.text("triageStagePage.csvOrExcelCompaniesAnd"),
                 onSelect: () => setImporting(true),
               },
             ]
@@ -995,7 +1114,9 @@ function TriageStage() {
           label: exportCsv.isPending ? "Exporting…" : "Export CSV",
           icon: ICONS.exportOut,
           disabled: exportCsv.isPending,
-          hint: debouncedSearch.trim() ? "This stage, as searched" : "Every row of this stage",
+          hint: debouncedSearch.trim()
+            ? companiesWording.text("triageStagePage.thisStageAsSearched")
+            : companiesWording.text("triageStagePage.everyRowOfThisStage"),
           onSelect: () => exportCsv.mutate(),
         },
         ...(canWrite && consentTracking.on
@@ -1006,8 +1127,8 @@ function TriageStage() {
                 icon: ICONS.shield,
                 disabled: consentRegister.isPending,
                 hint: isBoard
-                  ? "Every answer and its proof for this position · CSV"
-                  : "Each person's consent answer and its proof · CSV",
+                  ? companiesWording.text("triageStagePage.everyAnswerAndItsProof")
+                  : companiesWording.text("triageStagePage.eachPersonsConsentAnswerAnd"),
                 onSelect: () => consentRegister.mutate(),
               },
             ]
@@ -1257,7 +1378,9 @@ function TriageStage() {
           onLayoutChange={setLayout}
           loading={lines.isFetching}
           error={lines.isError}
-          emptyMessage={searchNarrowed ? "No companies match that search." : stage.emptyMessage}
+          emptyMessage={searchNarrowed
+            ? companiesWording.text("triageStagePage.noCompaniesMatchThatSearch")
+            : stage.emptyMessage}
           columnFilters={columnFilters}
           onEditColumn={
             declinedStage
@@ -1311,9 +1434,45 @@ function TriageStage() {
           }
         />
 
+        {tickedChangesOffered && tickedHere.length > 0 && (
+          <SelectionActionBar
+            count={tickedHere.length}
+            noun="company"
+            plural="companies"
+            onClear={lineSelection.clear}
+          >
+            {stage.status !== "inUniverse" && (
+              <SelectionAction
+                icon={ICONS.globe}
+                label="Back to universe"
+                disabled={tickedChangePending}
+                onClick={() => moveTickedTo("inUniverse")}
+              />
+            )}
+            {DECLINE_OFFERED && stage.status !== "declined" && (
+              <SelectionAction
+                icon={ICONS.close}
+                label="Decline"
+                tone="danger"
+                disabled={tickedChangePending}
+                onClick={() => setPendingTickedChange("decline")}
+              />
+            )}
+            {stage.status === "inUniverse" && (
+              <SelectionAction
+                icon={ICONS.trash}
+                label="Remove…"
+                tone="danger"
+                disabled={tickedChangePending}
+                onClick={() => setPendingTickedChange("remove")}
+              />
+            )}
+          </SelectionActionBar>
+        )}
+
         {lines.data?.truncated && (
           <p role="status" className="flex-none font-mono text-[11.5px] text-u-text3">
-            This stage is larger than one read can sort, so not every company or executive is listed. Search or filter to narrow it.
+            {companiesWording.text("triageStagePage.thisStageIsLargerThan")}
           </p>
         )}
 
@@ -1419,6 +1578,30 @@ function TriageStage() {
           markBusy(company.id);
           remove.mutate({ company, executives: executivesAtRemoval ?? 0 });
         }}
+      />
+
+      <BulkRemoveCompaniesDialog
+        open={pendingTickedChange === "remove"}
+        companyCount={tickedHere.length}
+        executiveCount={executivesAcrossTicked.count}
+        countFailed={executivesAcrossTicked.failed}
+        removing={removeTicked.isPending}
+        onCancel={() => setPendingTickedChange(null)}
+        onConfirm={() => {
+          if (executivesAcrossTicked.count === undefined) return;
+          tickedHere.forEach(markBusy);
+          removeTicked.mutate({ ids: [...tickedHere], executives: executivesAcrossTicked.count });
+        }}
+      />
+
+      <BulkDeclineCompaniesDialog
+        open={pendingTickedChange === "decline"}
+        companyCount={tickedHere.length}
+        executiveCount={executivesAcrossTicked.count}
+        countFailed={executivesAcrossTicked.failed}
+        declining={moveTicked.isPending}
+        onCancel={() => setPendingTickedChange(null)}
+        onConfirm={() => moveTickedTo("declined")}
       />
 
       <RemoveCandidateDialog

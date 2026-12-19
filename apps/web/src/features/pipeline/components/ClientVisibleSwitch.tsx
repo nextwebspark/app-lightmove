@@ -23,6 +23,7 @@ import { useCardConsents } from "../lib/useCardConsents";
 import { useClientVisibility } from "../lib/usePipelineWrites";
 import { ConsentPromptDialog } from "./ConsentPromptDialog";
 import { PositionConsentPopup } from "../../candidates/components/consent/PositionConsentPopup";
+import { pipelineWording } from "../wording";
 
 const CLIENT_VISIBLE_HINT = "Client-visible profile only. Emails and private notes remain internal.";
 const DECLINED_EVERYWHERE = "Declined: hidden from every client until an admin undoes it.";
@@ -176,7 +177,9 @@ export function ClientVisibleSwitch({
           onShowAnyway={() => {
             setPrompting(false);
             showToClient(true, () =>
-              toast.success(`Visible to the ${vocabulary.unitLower}, without consent on record. The audit log notes it`),
+              toast.success(pipelineWording.text("clientVisibleSwitch.visibleToTheWithoutConsentToast", {
+                unitLower: vocabulary.unitLower,
+              })),
             );
           }}
           onRecordConsent={() => {

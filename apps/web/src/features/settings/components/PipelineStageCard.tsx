@@ -16,6 +16,7 @@ import { usePipelineRowChange, useRenameDraft } from "../lib/usePipelineRowEdits
 import { PipelineRetireDialog } from "./PipelineRetireDialog";
 import { ColourDot, ColourSwatches, DragHandle, RenameActions, RenameForm } from "./PipelineRowControls";
 import { PipelineStatusList } from "./PipelineStatusList";
+import { settingsWording } from "../wording";
 
 /** One stage as a row that opens onto its statuses. A stage given no `onStep` is not reordered: a member's view. */
 export function PipelineStageCard({
@@ -166,7 +167,7 @@ function StageHeader({
           formId={renameFormId}
           label="Stage name"
           rename={rename}
-          onSave={(label) => change({ label }, "Renamed on every position")}
+          onSave={(label) => change({ label }, settingsWording.text("pipelineStageCard.renamedOnEveryPosition"))}
         />
       )}
       {isAdmin && (
@@ -220,7 +221,10 @@ function StageHeader({
         pending={isPending}
         onConfirm={() => {
           setPreview(null);
-          change({ retired: true, retireStatuses: true }, `${stage.label} and its statuses retired`);
+          change(
+            { retired: true, retireStatuses: true },
+            settingsWording.text("pipelineStageCard.andItsStatusesRetiredToast", { label: stage.label }),
+          );
         }}
         onClose={() => setPreview(null)}
       />

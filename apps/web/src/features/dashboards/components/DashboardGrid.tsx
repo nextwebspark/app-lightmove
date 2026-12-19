@@ -12,6 +12,7 @@ import {
   place,
   type SizeLimits,
 } from "../lib/gridLayout";
+import { dashboardsWording } from "../wording";
 
 /** Narrower than this the charts stack in reading order and the layout cannot be edited. */
 const STACK_BELOW_PX = 720;
@@ -93,8 +94,7 @@ export function DashboardGrid({
             narrows: in edit mode here a chart could be removed but never moved, with nothing saying why. */}
         {editing && stacked && (
           <p className="mb-3.5 rounded-u-chip bg-u-raised px-3.5 py-2.5 text-note text-u-text2">
-            There isn't room here to move or resize charts. Widen the window to arrange them; you can still add, change
-            and remove charts.
+            {dashboardsWording.text("dashboardGrid.thereIsntRoomHereTo")}
           </p>
         )}
         <div className="flex flex-col gap-3.5">

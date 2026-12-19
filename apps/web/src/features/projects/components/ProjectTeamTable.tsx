@@ -15,6 +15,7 @@ import {
   type ProjectTeamTableMeta,
 } from "../lib/projectTeamColumns";
 import { ProjectRoleChips } from "./ProjectRoleChips";
+import { positionsWording } from "../wording";
 
 /**
  * The staff half of Team & access: who staffs this mandate and the one role each holds, over the
@@ -65,8 +66,8 @@ export function ProjectTeamTable({
       // The team arrives on the project, which the layout resolved before this tab could render.
       loading={false}
       error={false}
-      errorMessage="The team could not be loaded. Refresh, or check you still have access to this mandate."
-      emptyMessage="No one staffs this mandate yet."
+      errorMessage={positionsWording.text("projectTeamTable.theTeamCouldNotBe")}
+      emptyMessage={positionsWording.text("projectTeamTable.noOneStaffsThisMandate")}
       renderCard={(member) => <TeamSeatCard member={member} meta={meta} />}
     />
   );
